@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Lightbulb, Play, RefreshCw, Sparkles, Volume2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Lightbulb, Play, RefreshCw, Sparkles, Volume2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { domainById } from "../../data/domains.js";
 import { useGame } from "../../context/GameContext.jsx";
@@ -7,11 +7,13 @@ import { materializeChallenge } from "../../engine/dynamicChallenges.js";
 import { evaluate } from "../../engine/evaluator.js";
 import { computeEfficiency, estimateTokens, formatDuration } from "../../engine/game.js";
 import { simulatePromptOutput } from "../../engine/simulator.js";
+import { playLock } from "../../utils/sound.js";
 import { speakText } from "../../utils/speech.js";
 import { Button } from "../ui/button.jsx";
 import { Textarea } from "../ui/textarea.jsx";
 import { DynamicScenePreview } from "../game/DynamicScenePreview.jsx";
 import { ModalShell } from "../game/PauseSettingsModals.jsx";
+import { LiveMachinePanel } from "./LiveMachinePanel.jsx";
 
 export function MissionModal() {
   const { state, stats, activeModal, setActiveModal, serverHealth, saveMissionResult } = useGame();
@@ -172,6 +174,18 @@ export function MissionModal() {
           <p className="mt-2.5 text-sm font-semibold text-amber-300">Objective: {challenge.task}</p>
         </div>
 
+        {/* Live Reactive AI Machine / Boss Sentinel Panel */}
+        <LiveMachinePanel
+          challenge={challenge}
+          response={buildResponse()}
+          streak={stats.currentStreak}
+          disabled={Boolean(result)}
+          onInsertSnippet={(snippet) => {
+            playLock();
+            setTextVal((prev) => (prev ? `${prev.trimEnd()} ${snippet}` : snippet));
+          }}
+        />
+
         {/* Visual Prompt Reference (Static image or Procedural SVG Scene) */}
         {challenge.payload.referenceImage && (
           <div className="overflow-hidden rounded-xl border border-teal-500/30 bg-slate-950 p-2">
@@ -308,33 +322,81 @@ export function MissionModal() {
         {challenge.payload.kind === "workflow" && (
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1.5 rounded-xl border border-slate-700 p-3">
-              <p className="font-mono text-[11px] text-slate-400">Available Pipeline Blocks (Click to add)</p>
+              <p className="font-mono text-xs text-slate-300">Available Pipeline Blocks (Drag or Click to add)</p>
               {challenge.payload.steps.map((st) => {
                 const added = workflowIds.includes(st.id);
                 return (
                   <button
                     key={st.id}
                     type="button"
+                    draggable={!added && !result}
+                    onDragStart={(e) => e.dataTransfer.setData("text/plain", st.id)}
                     disabled={added || Boolean(result)}
-                    onClick={() => setWorkflowIds((w) => [...w, st.id])}
-                    className={`block w-full rounded-lg border p-2 text-left text-xs ${
-                      added ? "border-slate-800 opacity-40" : "border-slate-700 bg-slate-900/70 hover:border-teal-400"
+                    onClick={() => {
+                      playLock();
+                      setWorkflowIds((w) => [...w, st.id]);
+                    }}
+                    className={`flex w-full items-start gap-2 rounded-lg border p-2.5 text-left text-sm transition ${
+                      added ? "border-slate-800 opacity-40" : "border-slate-700 bg-slate-900/70 hover:border-teal-400 cursor-grab active:cursor-grabbing"
                     }`}
                   >
-                    <p className="font-semibold text-white">{st.label}</p>
-                    <p className="text-[11px] text-slate-400">{st.detail}</p>
+                    <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                    <div>
+                      <p className="font-semibold text-white">{st.label}</p>
+                      <p className="text-xs text-slate-400">{st.detail}</p>
+                    </div>
                   </button>
                 );
               })}
             </div>
 
-            <div className="space-y-1.5 rounded-xl border border-teal-500/30 bg-slate-900/50 p-3">
-              <p className="font-mono text-[11px] text-teal-300">Active Pipeline Sequence ({workflowIds.length})</p>
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (result) return;
+                const draggedId = e.dataTransfer.getData("text/plain");
+                if (draggedId && !workflowIds.includes(draggedId)) {
+                  playLock();
+                  setWorkflowIds((w) => [...w, draggedId]);
+                }
+              }}
+              className="space-y-1.5 rounded-xl border-2 border-dashed border-teal-500/40 bg-slate-900/50 p-3"
+            >
+              <p className="font-mono text-xs text-teal-300">Active Pipeline Sequence ({workflowIds.length}) — Drop blocks here</p>
+              {workflowIds.length === 0 && (
+                <p className="py-8 text-center text-xs text-slate-500">Drag or click blocks from the left to assemble your AI pipeline.</p>
+              )}
               {workflowIds.map((id, idx) => {
                 const st = challenge.payload.steps.find((s) => s.id === id);
                 return (
-                  <div key={id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 py-2 text-xs">
-                    <span>{idx + 1}. {st?.label}</span>
+                  <div
+                    key={id}
+                    draggable={!result}
+                    onDragStart={(e) => e.dataTransfer.setData("text/reorder", String(idx))}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (result) return;
+                      const fromIdxStr = e.dataTransfer.getData("text/reorder");
+                      if (fromIdxStr !== "") {
+                        const fromIdx = Number(fromIdxStr);
+                        if (fromIdx !== idx && fromIdx >= 0 && fromIdx < workflowIds.length) {
+                          const next = [...workflowIds];
+                          const [moved] = next.splice(fromIdx, 1);
+                          next.splice(idx, 0, moved);
+                          playLock();
+                          setWorkflowIds(next);
+                        }
+                      }
+                    }}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-teal-500/35 bg-slate-950/80 px-3 py-2 text-sm cursor-grab active:cursor-grabbing"
+                  >
+                    <span className="flex items-center gap-2">
+                      <GripVertical className="h-3.5 w-3.5 text-teal-400" />
+                      {idx + 1}. {st?.label}
+                    </span>
                     {!result && (
                       <div className="flex items-center gap-1">
                         <button
@@ -346,7 +408,7 @@ export function MissionModal() {
                             setWorkflowIds(next);
                           }}
                         >
-                          <ArrowUp className="h-3.5 w-3.5" />
+                          <ArrowUp className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
@@ -357,11 +419,11 @@ export function MissionModal() {
                             setWorkflowIds(next);
                           }}
                         >
-                          <ArrowDown className="h-3.5 w-3.5" />
+                          <ArrowDown className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
-                          className="text-rose-400"
+                          className="px-1 text-rose-400"
                           onClick={() => setWorkflowIds((w) => w.filter((x) => x !== id))}
                         >
                           ×
@@ -452,6 +514,28 @@ export function MissionModal() {
                   Try Again
                 </Button>
                 <Button variant="hero" onClick={close}>Continue Exploration</Button>
+              </div>
+            </div>
+
+            {result.breakdown.bonuses?.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {result.breakdown.bonuses.map((b, i) => (
+                  <span key={i} className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-mono text-xs text-amber-200">
+                    ★ {b}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono text-xs">
+              <div className="rounded-lg border border-slate-700 bg-slate-900/70 py-1.5">
+                Speed: <strong className="text-teal-300">{result.breakdown.speedScore}%</strong>
+              </div>
+              <div className="rounded-lg border border-slate-700 bg-slate-900/70 py-1.5">
+                Turns: <strong className="text-teal-300">{result.breakdown.turnScore}%</strong>
+              </div>
+              <div className="rounded-lg border border-slate-700 bg-slate-900/70 py-1.5">
+                Hints: <strong className="text-teal-300">{result.breakdown.hintScore}%</strong>
               </div>
             </div>
 

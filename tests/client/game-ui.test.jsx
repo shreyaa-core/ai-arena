@@ -60,6 +60,10 @@ describe("AI Arena client UI & migration helpers", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Quick Challenge/i }));
 
+    expect(await screen.findByText(/AI Machine Charge: 0%/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /\+ Assign Role/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ Grounding Rule/i }));
+
     const box = await screen.findByPlaceholderText(/You are a research assistant/i);
     fireEvent.change(box, {
       target: {
@@ -71,6 +75,7 @@ describe("AI Arena client UI & migration helpers", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Efficiency \d+%/i)).toBeInTheDocument();
+      expect(screen.getByText(/Speed:/i)).toBeInTheDocument();
     });
   });
 

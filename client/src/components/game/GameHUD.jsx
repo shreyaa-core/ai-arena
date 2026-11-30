@@ -240,7 +240,7 @@ export function GameHUD() {
             ) : (
               <>
                 <span className="hidden text-slate-300 sm:inline">
-                  Move: <strong>WASD</strong> / Click · Interact: <strong>[E]</strong>
+                  <strong>WASD</strong> Move · <strong>Shift</strong> Dash · <strong>[F]</strong> Zap Bot · <strong>[E]</strong> Open
                 </span>
                 <Button
                   size="sm"

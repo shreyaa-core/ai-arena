@@ -3,6 +3,7 @@ import { challengeById } from "../data/challenges.js";
 import { worldById, WORLDS } from "../data/worlds.js";
 import { computeBadges, computePlayerStats, recommendNextChallenge } from "../engine/game.js";
 import { getTranslations } from "../i18n/index.js";
+import { gameEvents } from "../game/gameEvents.js";
 import { api } from "../services/apiClient.js";
 import { playCoin, playLevelUp, playResult, startAmbientLoop, stopAmbientLoop } from "../utils/sound.js";
 import {
@@ -60,6 +61,21 @@ export function GameProvider({ children }) {
     }
     return () => stopAmbientLoop();
   }, [screen]);
+
+  useEffect(() => {
+    const unsubBot = gameEvents.on("bot:zapped", ({ coins = 5 } = {}) => {
+      const bonusRes = recordBlitzRun({
+        id: `bot-${Date.now()}`,
+        count: 1,
+        averageScore: 100,
+        xpEarned: coins,
+        seconds: 1,
+      });
+      playCoin();
+      return bonusRes;
+    });
+    return () => unsubBot();
+  }, []);
 
   useEffect(() => {
     for (const w of WORLDS) {
@@ -134,6 +150,11 @@ export function GameProvider({ children }) {
       });
 
       playResult(breakdown.efficiency);
+      gameEvents.emit("mission:cleared", {
+        challengeId: challenge.id,
+        xpEarned: breakdown.xpEarned,
+        isBoss: Boolean(challenge.isBoss && evaluation.score >= 60),
+      });
       if (challenge.isBoss && evaluation.score >= 60) {
         restoreWorldLocal(challenge.worldId);
         playLevelUp();

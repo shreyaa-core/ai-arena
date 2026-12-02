@@ -63,37 +63,37 @@ export function RunnerOverlayHUD() {
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4 md:p-6">
       {/* Top Arcade HUD */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="pointer-events-auto hud-panel flex items-center gap-4 rounded-xl px-4 py-2.5">
+        <div className="pointer-events-auto hud-panel flex items-center gap-4 rounded-xl border-amber-500/40 px-4 py-2.5 shadow-lg">
           <div className="flex items-center gap-1" aria-label={`Hearts: ${hud.hearts}`}>
             {[0, 1, 2].map((i) => (
               <Heart
                 key={i}
                 className={`h-5 w-5 transition ${
-                  i < hud.hearts ? "fill-rose-500 text-rose-400" : "text-slate-600"
+                  i < hud.hearts ? "fill-rose-500 text-rose-400 drop-shadow" : "text-amber-950"
                 }`}
               />
             ))}
           </div>
           <div className="font-mono text-sm">
-            <span className="text-slate-400">DIST </span>
-            <strong className="text-white">{hud.distance}m</strong>
+            <span className="text-amber-300/70">DIST </span>
+            <strong className="text-amber-50">{hud.distance}m</strong>
           </div>
           <div className="flex items-center gap-1 font-mono text-sm text-amber-400">
             <Coins className="h-4 w-4" />
             <strong>+{hud.coins}</strong>
           </div>
-          <div className="font-mono text-sm text-teal-300">
+          <div className="font-mono text-sm text-emerald-400">
             <strong>+{hud.xp} XP</strong>
           </div>
         </div>
 
         {/* Mascot Commentary Banner */}
-        <div className="hud-panel hidden max-w-md items-center gap-2.5 rounded-xl px-3.5 py-2 md:flex">
+        <div className="hud-panel hidden max-w-md items-center gap-2.5 rounded-xl border-amber-500/40 px-3.5 py-2 md:flex">
           <MascotBot
             mood={hud.bannerTone === "danger" ? "warning" : hud.bannerTone === "success" ? "happy" : "idle"}
             size="sm"
           />
-          <p className="text-xs font-medium text-slate-100">{hud.banner}</p>
+          <p className="text-xs font-medium text-amber-100">{hud.banner}</p>
         </div>
 
         <Button
@@ -108,20 +108,20 @@ export function RunnerOverlayHUD() {
 
       {/* Triple-Lane AI Checkpoint Question Gate Banner */}
       {hud.activeGate && !hud.gameOver && (
-        <div className="mx-auto w-full max-w-2xl rounded-2xl border-2 border-amber-400/75 bg-[#0B132B]/92 p-3.5 text-center shadow-2xl backdrop-blur">
+        <div className="hud-panel mx-auto w-full max-w-2xl rounded-2xl border-2 border-amber-400/90 p-4 text-center shadow-2xl">
           <p className="font-mono text-xs uppercase tracking-widest text-amber-300">
-            ⚡ AI Checkpoint Gate — Steer Into the Right Lane!
+            🔥 Temple Trial Gate — Steer Into the Right Lane!
           </p>
-          <p className="mt-1 font-display text-lg font-bold text-white">
+          <p className="mt-1 font-display text-lg font-bold text-amber-50">
             {hud.activeGate.question}
           </p>
           <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs font-semibold">
             {hud.activeGate.lanes.map((lbl, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-sky-400/50 bg-slate-900/90 px-2 py-1.5 text-sky-200"
+                className="rounded-lg border-2 border-amber-600/60 bg-[#1B120B]/95 px-2 py-2 text-amber-100"
               >
-                <span className="block font-mono text-[10px] text-amber-300">
+                <span className="block font-mono text-[11px] text-amber-400">
                   {idx === 0 ? "LEFT (A / ←)" : idx === 1 ? "CENTER" : "RIGHT (D / →)"}
                 </span>
                 {lbl}
@@ -133,15 +133,15 @@ export function RunnerOverlayHUD() {
 
       {/* Game Over Modal Overlay */}
       {hud.gameOver && (
-        <div className="pointer-events-auto mx-auto my-auto w-full max-w-md rounded-2xl border-2 border-teal-400/60 bg-[#0B132B]/95 p-6 text-center shadow-2xl backdrop-blur">
+        <div className="game-dialogue-box pointer-events-auto mx-auto my-auto w-full max-w-md rounded-2xl p-6 text-center shadow-2xl">
           <MascotBot mood="happy" size="lg" className="mx-auto" />
-          <h2 className="mt-2 font-display text-3xl font-bold text-white">Sprint Complete!</h2>
-          <p className="mt-1 text-sm text-slate-300">
+          <h2 className="temple-title-crest mt-2 font-display text-3xl font-bold text-amber-300">Sprint Complete!</h2>
+          <p className="mt-1 text-sm text-amber-100">
             Distance: <strong className="text-white">{hud.distance}m</strong> · Coins:{" "}
-            <strong className="text-amber-300">+{hud.coins}</strong> · AI Gates Smashed:{" "}
-            <strong className="text-teal-300">{hud.gatesCleared}</strong>
+            <strong className="text-amber-400">+{hud.coins}</strong> · AI Gates Smashed:{" "}
+            <strong className="text-emerald-400">{hud.gatesCleared}</strong>
           </p>
-          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-3 py-1 font-mono text-xs text-teal-300">
+          <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 font-mono text-xs text-emerald-300">
             <Sparkles className="h-3.5 w-3.5" /> Earned +{hud.xp + Math.floor(hud.distance / 15)} XP Saved!
           </p>
           <div className="mt-5 flex justify-center gap-3">
@@ -154,7 +154,7 @@ export function RunnerOverlayHUD() {
       )}
 
       {/* Bottom Touch / Mouse Arcade Pad + Key Legend */}
-      <div className="pointer-events-auto mx-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-700/70 bg-[#0B132B]/85 px-3 py-2 backdrop-blur">
+      <div className="hud-panel pointer-events-auto mx-auto flex flex-wrap items-center justify-center gap-2 rounded-xl px-3 py-2">
         <Button size="sm" variant="outline" onClick={() => gameEvents.emit("runner:action", "left")}>
           <ArrowLeft className="mr-1 h-4 w-4" /> Left (A)
         </Button>

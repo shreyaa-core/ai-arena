@@ -2,7 +2,7 @@
  * Expressive animated Mini-Robot Helper Mascot ("NOVA-Bit").
  * Supports moods: idle | scanning | happy | warning | fixing
  */
-export function MascotBot({ mood = "idle", size = "md", className = "" }) {
+export function MascotBot({ mood = "idle", size = "md", className = "", decorative = false }) {
   const dim = size === "sm" ? 42 : size === "lg" ? 84 : 62;
   const eyeColor =
     mood === "warning"
@@ -11,7 +11,7 @@ export function MascotBot({ mood = "idle", size = "md", className = "" }) {
         ? "#34D399"
         : mood === "scanning" || mood === "fixing"
           ? "#FBBF24"
-          : "#22D3EE";
+          : "#F59E0B";
 
   return (
     <div
@@ -19,9 +19,11 @@ export function MascotBot({ mood = "idle", size = "md", className = "" }) {
         mood === "happy" ? "animate-bounce" : "mascot-float"
       } ${className}`}
       style={{ width: dim, height: dim }}
-      aria-label={`Mini-Robot Mascot (${mood})`}
+      {...(decorative
+        ? { "aria-hidden": "true" }
+        : { "aria-label": `Mini-Robot Mascot (${mood})` })}
     >
-      <svg viewBox="0 0 96 96" className="h-full w-full drop-shadow-[0_6px_14px_rgba(20,184,166,0.35)]">
+      <svg viewBox="0 0 96 96" className="h-full w-full drop-shadow-[0_6px_14px_rgba(245,158,11,0.35)]">
         {/* Hover thruster flame */}
         <ellipse cx="48" cy="86" rx="14" ry="5" fill={eyeColor} opacity="0.32" />
         <polygon points="41,77 55,77 48,89" fill="#F59E0B" opacity="0.85" />
@@ -31,7 +33,7 @@ export function MascotBot({ mood = "idle", size = "md", className = "" }) {
           className={mood === "happy" || mood === "fixing" ? "mascot-arm-left" : ""}
           style={{ transformOrigin: "24px 56px" }}
         >
-          <rect x="10" y="50" width="14" height="8" rx="4" fill="#334155" stroke="#14B8A6" strokeWidth="2" />
+          <rect x="10" y="50" width="14" height="8" rx="4" fill="#3B291B" stroke="#D97706" strokeWidth="2" />
           <circle cx="10" cy="54" r="4" fill="#FBBF24" />
         </g>
 
@@ -40,18 +42,18 @@ export function MascotBot({ mood = "idle", size = "md", className = "" }) {
           className={mood === "happy" || mood === "scanning" ? "mascot-arm-right" : ""}
           style={{ transformOrigin: "72px 56px" }}
         >
-          <rect x="72" y="50" width="14" height="8" rx="4" fill="#334155" stroke="#14B8A6" strokeWidth="2" />
+          <rect x="72" y="50" width="14" height="8" rx="4" fill="#3B291B" stroke="#D97706" strokeWidth="2" />
           <circle cx="86" cy="54" r="4" fill="#FBBF24" />
         </g>
 
         {/* Antenna */}
-        <line x1="48" y1="8" x2="48" y2="20" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="48" cy="7" r="4.5" fill={mood === "idle" ? "#14B8A6" : eyeColor} />
+        <line x1="48" y1="8" x2="48" y2="20" stroke="#D97706" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="48" cy="7" r="4.5" fill={mood === "idle" ? "#F59E0B" : eyeColor} />
 
-        {/* Metallic Head */}
-        <rect x="22" y="18" width="52" height="34" rx="10" fill="#1E293B" stroke="#14B8A6" strokeWidth="2.5" />
+        {/* Metallic Temple Relic Head */}
+        <rect x="22" y="18" width="52" height="34" rx="10" fill="#2A1D13" stroke="#F59E0B" strokeWidth="2.5" />
         {/* Visor Screen */}
-        <rect x="27" y="23" width="42" height="24" rx="6" fill="#0B132B" stroke="#334155" strokeWidth="1.5" />
+        <rect x="27" y="23" width="42" height="24" rx="6" fill="#120D08" stroke="#D97706" strokeWidth="1.5" />
 
         {/* Expressive Visor Eyes */}
         {mood === "happy" ? (
@@ -85,9 +87,9 @@ export function MascotBot({ mood = "idle", size = "md", className = "" }) {
         )}
 
         {/* Torso Chassis */}
-        <rect x="25" y="54" width="46" height="23" rx="7" fill="#1C2541" stroke="#38BDF8" strokeWidth="2" />
+        <rect x="25" y="54" width="46" height="23" rx="7" fill="#231810" stroke="#F59E0B" strokeWidth="2" />
         {/* Chest Power Core */}
-        <circle cx="48" cy="65" r="5.5" fill={eyeColor} stroke="#F8FAFC" strokeWidth="1.5" />
+        <circle cx="48" cy="65" r="5.5" fill={eyeColor} stroke="#FEF3C7" strokeWidth="1.5" />
       </svg>
     </div>
   );

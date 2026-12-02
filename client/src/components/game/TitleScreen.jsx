@@ -1,7 +1,8 @@
-import { Play, Compass, Swords, Settings, HelpCircle, Info, ShieldCheck, Zap, Sparkles, UserCheck } from "lucide-react";
+import { Play, Compass, Swords, Settings, HelpCircle, Info, ShieldCheck, Zap, UserCheck, Coins, Flame } from "lucide-react";
 import { Button } from "../ui/button.jsx";
 import { useGame } from "../../context/GameContext.jsx";
 import { playClick } from "../../utils/sound.js";
+import { MascotBot } from "./MascotBot.jsx";
 
 export function TitleScreen() {
   const {
@@ -19,17 +20,20 @@ export function TitleScreen() {
   } = useGame();
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-6 md:p-12">
-      {/* Top Bar: Minimal Game Telemetry & Account Trigger */}
-      <div className="flex items-start justify-between">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-600/40 bg-[#0B132B]/85 px-3.5 py-1.5 text-xs text-slate-300 backdrop-blur">
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 md:p-8">
+      {/* Top Bar: Carved Temple Relic Status & Explorer Profile */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="pointer-events-auto hud-panel flex items-center gap-3 rounded-xl px-4 py-2 text-xs text-amber-100">
           <span
-            className={`h-2 w-2 rounded-full ${
-              serverHealth.groqConfigured ? "bg-teal-400" : "bg-amber-400"
+            className={`h-2.5 w-2.5 rounded-full ${
+              serverHealth.groqConfigured ? "bg-emerald-400" : "bg-amber-400"
             }`}
           />
           <span>
             {serverHealth.groqConfigured ? t.liveAiReadyNotice : t.simulationModeNotice}
+          </span>
+          <span className="flex items-center gap-1 border-l border-amber-700/50 pl-3 font-mono text-amber-300">
+            <Coins className="h-3.5 w-3.5" /> {state.coins ?? 100}
           </span>
         </div>
 
@@ -39,131 +43,146 @@ export function TitleScreen() {
             playClick();
             setActiveModal({ type: "auth" });
           }}
-          className="pointer-events-auto flex items-center gap-2 rounded-full border border-teal-500/40 bg-[#141D38]/90 px-4 py-1.5 text-xs font-medium text-slate-100 hover:border-teal-400"
+          className="pointer-events-auto hud-panel flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-amber-100 hover:border-amber-400"
         >
-          <UserCheck className="h-3.5 w-3.5 text-teal-400" />
+          <UserCheck className="h-4 w-4 text-amber-400" />
           <span>{authUser ? authUser.alias : state.profile?.alias || t.accountSignIn}</span>
         </button>
       </div>
 
-      {/* Main Left-Aligned Game Launch Menu */}
-      <div className="pointer-events-auto my-auto max-w-md space-y-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-amber-300">
-            <Sparkles className="h-3 w-3" /> Edition 2.0 · Phaser World Engine
+      {/* Centered Temple Run Hero Emblem & Launch Stack */}
+      <div className="pointer-events-auto mx-auto my-auto flex w-full max-w-xl flex-col items-center text-center">
+        {/* Carved Temple Title Banner */}
+        <div className="mb-6 flex flex-col items-center">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border-2 border-amber-500/60 bg-[#2A1D13]/90 px-4 py-1 font-mono text-xs uppercase tracking-[0.22em] text-amber-300 shadow-lg">
+            <Flame className="h-3.5 w-3.5 text-orange-400" /> Temple of AI Mastery
           </div>
-          <h1 className="font-display text-5xl font-bold tracking-wider text-white drop-shadow-[0_4px_24px_rgba(20,184,166,0.35)] md:text-6xl">
-            {t.gameTitle}
-          </h1>
-          <p className="text-sm leading-relaxed text-slate-300 md:text-base">
-            Six AI territories have destabilised under vague prompts, hallucinations, and unsafe automation. Explore each sector, master practical AI craft, and restore the system.
-          </p>
+
+          <div className="flex items-center gap-4">
+            <MascotBot mood="happy" size="lg" decorative />
+            <div>
+              <h1 className="temple-title-crest font-display text-5xl font-bold tracking-wider text-amber-300 md:text-7xl">
+                {t.gameTitle}
+              </h1>
+              <p className="mt-1 text-sm font-medium text-amber-100/90 md:text-base">
+                Sprint ancient AI corridors, smash skill gates &amp; restore six lost temples!
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          {hasProgress && (
-            <Button
-              size="lg"
-              variant="hero"
-              className="justify-between text-base"
-              onClick={() => {
-                playClick();
-                enterWorldMap();
-              }}
-            >
-              <span className="flex items-center gap-2.5">
-                <Compass className="h-5 w-5" />
-                {t.continueAdventure}
-              </span>
-              <span className="font-mono text-xs opacity-80">
-                Lv.{stats.rank.level} · AEI {stats.aei}
-              </span>
-            </Button>
-          )}
-
+        {/* Iconic Temple Run Center Launch Stack */}
+        <div className="w-full max-w-md space-y-3">
           <Button
             size="lg"
-            variant={hasProgress ? "default" : "hero"}
-            className="justify-between text-base"
-            onClick={() => {
-              playClick();
-              setActiveModal({ type: "onboarding" });
-            }}
-          >
-            <span className="flex items-center gap-2.5">
-              <Play className="h-5 w-5" />
-              {hasProgress ? "New Explorer / Customize" : t.playGame}
-            </span>
-            <span className="font-mono text-xs opacity-75">Story Campaign</span>
-          </Button>
-
-          <Button
-            size="lg"
-            variant="default"
-            className="justify-between text-base"
+            variant="hero"
+            className="h-14 w-full justify-between rounded-xl px-6 text-lg tracking-wide uppercase"
             onClick={() => {
               playClick();
               setScreen("runner");
             }}
           >
-            <span className="flex items-center gap-2.5">
-              <Zap className="h-5 w-5" />
+            <span className="flex items-center gap-3">
+              <Zap className="h-6 w-6" />
               Temple Run: AI Sprint
             </span>
-            <span className="font-mono text-xs opacity-80">3-Lane Runner</span>
+            <span className="rounded-md bg-[#1B1006]/25 px-2.5 py-0.5 font-mono text-xs font-bold">
+              RUN!
+            </span>
           </Button>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {hasProgress && (
+              <Button
+                size="lg"
+                variant="default"
+                className="justify-between text-sm"
+                onClick={() => {
+                  playClick();
+                  enterWorldMap();
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  <Compass className="h-4 w-4" />
+                  {t.continueAdventure}
+                </span>
+                <span className="font-mono text-xs opacity-90">Lv.{stats.rank.level}</span>
+              </Button>
+            )}
+
+            <Button
+              size="lg"
+              variant={hasProgress ? "outline" : "default"}
+              className={`justify-between text-sm ${hasProgress ? "" : "sm:col-span-2"}`}
+              onClick={() => {
+                playClick();
+                setActiveModal({ type: "onboarding" });
+              }}
+            >
+              <span className="flex items-center gap-2">
+                <Play className="h-4 w-4" />
+                {hasProgress ? "Customize Explorer" : t.playGame}
+              </span>
+              <span className="font-mono text-xs opacity-80">Story Temples</span>
+            </Button>
+          </div>
+
+          {/* Stone Relic Secondary Tablets */}
+          <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
             <Button
               variant="outline"
-              className="justify-start gap-2"
+              size="sm"
+              className="justify-center gap-1.5"
               onClick={() => {
                 playClick();
                 setActiveModal({ type: "playground" });
               }}
             >
-              <Zap className="h-4 w-4 text-teal-400" />
+              <Zap className="h-3.5 w-3.5 text-emerald-400" />
               {t.trainingGrounds}
             </Button>
 
             <Button
               variant="outline"
-              className="justify-start gap-2"
+              size="sm"
+              className="justify-center gap-1.5"
               onClick={() => {
                 playClick();
                 openMission(recommended, "training");
               }}
             >
-              <ShieldCheck className="h-4 w-4 text-amber-400" />
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
               {t.quickChallenge}
             </Button>
 
             <Button
               variant="outline"
-              className="justify-start gap-2"
+              size="sm"
+              className="justify-center gap-1.5"
               onClick={() => {
                 playClick();
                 setActiveModal({ type: "duel" });
               }}
             >
-              <Swords className="h-4 w-4 text-sky-400" />
+              <Swords className="h-3.5 w-3.5 text-amber-300" />
               {t.multiplayerArena}
             </Button>
 
             <Button
               variant="outline"
-              className="justify-start gap-2"
+              size="sm"
+              className="justify-center gap-1.5"
               onClick={() => {
                 playClick();
                 setActiveModal({ type: "blitz" });
               }}
             >
-              <Zap className="h-4 w-4 text-amber-400" />
+              <Zap className="h-3.5 w-3.5 text-orange-400" />
               {t.blitzMode}
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <Button
               variant="ghost"
               size="sm"
@@ -201,10 +220,10 @@ export function TitleScreen() {
         </div>
       </div>
 
-      {/* Bottom Telemetry Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-        <span>Use WASD / Arrows or Click to explore worlds · Works offline in Guest Mode</span>
-        <span className="font-mono">AEI Competency System · v2.0 JS/Phaser</span>
+      {/* Bottom Stone Footnote */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/75">
+        <span>A/D: Switch Lanes · W/Space: Jump · S: Slide · Explore 6 Temples</span>
+        <span className="font-mono">AEI Relic System · Edition 2.0</span>
       </div>
     </div>
   );

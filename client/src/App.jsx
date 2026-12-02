@@ -68,7 +68,7 @@ function GameRoot() {
   );
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#0B132B] text-[#F1F5F9]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#120D08] text-[#FEF3C7]">
       <PhaserViewport
         screen={screen}
         activeWorldId={activeWorldId}

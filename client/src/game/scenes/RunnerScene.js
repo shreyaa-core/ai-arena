@@ -353,15 +353,30 @@ export class RunnerScene extends Phaser.Scene {
     const g = this.gfx;
     g.clear();
 
-    // Sky & horizon backdrop
-    g.fillGradientStyle(0x060b1c, 0x0b132b, 0x141d38, 0x1c2541, 1);
+    // Twilight jungle mist & obsidian temple sky backdrop
+    g.fillGradientStyle(0x0b0704, 0x0b0704, 0x1a2618, 0x171009, 1);
     g.fillRect(0, 0, width, height);
 
     const topP = this.project(1, 0);
     const botP = this.project(1, 1.05);
 
-    // Temple corridor ground trapezoid
-    g.fillStyle(0x16223d, 1);
+    // Distant silhouette temple pyramid & jungle horizon
+    g.fillStyle(0x131d12, 0.9);
+    g.fillRect(0, 0, width, topP.y + 8);
+    g.fillStyle(0x1f160d, 1);
+    g.fillTriangle(
+      topP.x - topP.roadHalfW * 1.4,
+      topP.y + 4,
+      topP.x,
+      Math.max(12, topP.y - 78),
+      topP.x + topP.roadHalfW * 1.4,
+      topP.y + 4,
+    );
+    g.lineStyle(3, 0xb45309, 0.55);
+    g.strokeRect(topP.x - topP.roadHalfW * 0.85, topP.y - 26, topP.roadHalfW * 1.7, 28);
+
+    // Weathered sandstone causeway trapezoid
+    g.fillStyle(0x2b1e13, 1);
     g.fillPoints(
       [
         { x: topP.x - topP.roadHalfW, y: topP.y },
@@ -372,29 +387,61 @@ export class RunnerScene extends Phaser.Scene {
       true,
     );
 
-    // Glowing temple edges & lane dividers
-    g.lineStyle(3, 0x14b8a6, 0.85);
+    // Inner worn stone runner carpet
+    g.fillStyle(0x3a2818, 0.55);
+    g.fillPoints(
+      [
+        { x: topP.x - topP.roadHalfW * 0.72, y: topP.y },
+        { x: topP.x + topP.roadHalfW * 0.72, y: topP.y },
+        { x: botP.x + botP.roadHalfW * 0.72, y: botP.y },
+        { x: botP.x - botP.roadHalfW * 0.72, y: botP.y },
+      ],
+      true,
+    );
+
+    // Mossy emerald cliff rails & carved gold trim
+    g.lineStyle(6, 0x065f46, 0.9);
+    g.lineBetween(topP.x - topP.roadHalfW - 3, topP.y, botP.x - botP.roadHalfW - 6, botP.y);
+    g.lineBetween(topP.x + topP.roadHalfW + 3, topP.y, botP.x + botP.roadHalfW + 6, botP.y);
+
+    g.lineStyle(3, 0xd97706, 0.9);
     g.lineBetween(topP.x - topP.roadHalfW, topP.y, botP.x - botP.roadHalfW, botP.y);
     g.lineBetween(topP.x + topP.roadHalfW, topP.y, botP.x + botP.roadHalfW, botP.y);
 
-    g.lineStyle(1.5, 0x38bdf8, 0.35);
+    // Carved sandstone lane grooves
+    g.lineStyle(2, 0x160f09, 0.75);
     for (const div of [0.5, 1.5]) {
       const tDiv = this.project(div, 0);
       const bDiv = this.project(div, 1.05);
       g.lineBetween(tDiv.x, tDiv.y, bDiv.x, bDiv.y);
     }
 
-    // Scrolling temple stone slats + side torches
+    // Scrolling ancient stone flagstones, carved pillars & blazing torches
     for (let i = 0; i < 10; i++) {
       const zSlat = ((i / 10) + this.trackOffset * 0.1) % 1;
       const pSlat = this.project(1, zSlat);
-      g.lineStyle(1.2, 0x334155, 0.45 * zSlat);
+      g.lineStyle(2, 0x160f09, 0.65 * zSlat);
       g.lineBetween(pSlat.x - pSlat.roadHalfW, pSlat.y, pSlat.x + pSlat.roadHalfW, pSlat.y);
 
-      const torchSize = 3 + 7 * pSlat.scale;
-      g.fillStyle(0xf59e0b, 0.75 * zSlat);
-      g.fillCircle(pSlat.x - pSlat.roadHalfW - 14 * pSlat.scale, pSlat.y - 18 * pSlat.scale, torchSize);
-      g.fillCircle(pSlat.x + pSlat.roadHalfW + 14 * pSlat.scale, pSlat.y - 18 * pSlat.scale, torchSize);
+      if (i % 2 === 0) {
+        const pillarW = Math.max(4, 14 * pSlat.scale);
+        const pillarH = Math.max(10, 46 * pSlat.scale);
+        const lx = pSlat.x - pSlat.roadHalfW - 18 * pSlat.scale;
+        const rx = pSlat.x + pSlat.roadHalfW + 18 * pSlat.scale;
+
+        g.fillStyle(0x241911, 0.95);
+        g.fillRect(lx - pillarW * 0.5, pSlat.y - pillarH, pillarW, pillarH);
+        g.fillRect(rx - pillarW * 0.5, pSlat.y - pillarH, pillarW, pillarH);
+
+        const flicker = 0.8 + 0.25 * Math.sin(time * 0.015 + i * 1.7);
+        const torchSize = (4 + 8 * pSlat.scale) * flicker;
+        g.fillStyle(0xea580c, 0.35 * zSlat);
+        g.fillCircle(lx, pSlat.y - pillarH - 4 * pSlat.scale, torchSize * 1.65);
+        g.fillCircle(rx, pSlat.y - pillarH - 4 * pSlat.scale, torchSize * 1.65);
+        g.fillStyle(0xf59e0b, 0.9 * zSlat);
+        g.fillCircle(lx, pSlat.y - pillarH - 4 * pSlat.scale, torchSize);
+        g.fillCircle(rx, pSlat.y - pillarH - 4 * pSlat.scale, torchSize);
+      }
     }
 
     // Update & render advancing entities (back-to-front sorted)
@@ -408,23 +455,25 @@ export class RunnerScene extends Phaser.Scene {
       if (ent.z < 0 || ent.z > 1.15) continue;
 
       if (ent.kind === "gate") {
-        // Draw 3-lane glowing AI checkpoint gates
+        // Draw 3-lane carved temple idol checkpoint gates
         for (let ln = 0; ln < 3; ln++) {
           const gp = this.project(ln, ent.z);
           const isChosen = ln === this.lane;
-          const gateW = 62 * gp.scale;
-          const gateH = 74 * gp.scale;
+          const gateW = 64 * gp.scale;
+          const gateH = 78 * gp.scale;
           const col = ent.resolved
             ? ln === ent.gate.correctLane
-              ? 0x22c55e
-              : 0x64748b
+              ? 0x10b981
+              : 0x78716c
             : isChosen
-              ? 0xfbbf24
-              : 0x38bdf8;
-          g.fillStyle(col, ent.resolved ? 0.18 : 0.25);
-          g.lineStyle(2.5, col, 0.9);
+              ? 0xf59e0b
+              : 0xd97706;
+          g.fillStyle(col, ent.resolved ? 0.16 : isChosen ? 0.32 : 0.18);
+          g.lineStyle(isChosen ? 3.5 : 2, col, 0.95);
           g.fillRect(gp.x - gateW * 0.5, gp.y - gateH, gateW, gateH);
           g.strokeRect(gp.x - gateW * 0.5, gp.y - gateH, gateW, gateH);
+          g.fillStyle(0x241911, 0.95);
+          g.fillRect(gp.x - gateW * 0.54, gp.y - gateH - 6 * gp.scale, gateW * 1.08, 7 * gp.scale);
         }
 
         if (!ent.resolved && ent.z >= 0.93) {
@@ -447,25 +496,35 @@ export class RunnerScene extends Phaser.Scene {
       } else {
         const ep = this.project(ent.lane, ent.z);
         if (ent.kind === "coin" && !ent.resolved) {
-          g.fillStyle(0xfbbf24, 1);
-          g.lineStyle(2, 0xfef3c7, 0.9);
+          g.fillStyle(0xf59e0b, 1);
+          g.lineStyle(2.5, 0xfef08a, 0.95);
           const r = 13 * ep.scale;
           g.fillCircle(ep.x, ep.y - 20 * ep.scale, r);
           g.strokeCircle(ep.x, ep.y - 20 * ep.scale, r);
+          g.fillStyle(0xfef08a, 0.85);
+          g.fillCircle(ep.x - 3 * ep.scale, ep.y - 23 * ep.scale, r * 0.35);
         } else if (ent.kind === "barrier") {
-          const w = 52 * ep.scale;
+          // Flaming Spiked Temple Log Barricade (Jump over!)
+          const w = 56 * ep.scale;
           const h = 42 * ep.scale;
-          g.fillStyle(0xf43f5e, 0.9);
-          g.lineStyle(2, 0xfda4af, 1);
-          g.fillRect(ep.x - w * 0.5, ep.y - h, w, h);
-          g.strokeRect(ep.x - w * 0.5, ep.y - h, w, h);
+          g.fillStyle(0x7c2d12, 0.96);
+          g.lineStyle(2, 0xf59e0b, 0.95);
+          g.fillRect(ep.x - w * 0.5, ep.y - h * 0.7, w, h * 0.7);
+          g.strokeRect(ep.x - w * 0.5, ep.y - h * 0.7, w, h * 0.7);
+          g.fillStyle(0xea580c, 0.92);
+          g.fillTriangle(ep.x - w * 0.3, ep.y - h * 0.7, ep.x - w * 0.1, ep.y - h * 0.7, ep.x - w * 0.2, ep.y - h * 1.12);
+          g.fillTriangle(ep.x + w * 0.1, ep.y - h * 0.7, ep.x + w * 0.3, ep.y - h * 0.7, ep.x + w * 0.2, ep.y - h * 1.12);
         } else if (ent.kind === "beam") {
-          const w = 64 * ep.scale;
-          const h = 16 * ep.scale;
-          g.fillStyle(0xa855f7, 0.92);
-          g.lineStyle(2, 0xe9d5ff, 1);
-          g.fillRect(ep.x - w * 0.5, ep.y - 54 * ep.scale, w, h);
-          g.strokeRect(ep.x - w * 0.5, ep.y - 54 * ep.scale, w, h);
+          // Mossy Stone & Vine Overhead Arch (Slide under!)
+          const w = 68 * ep.scale;
+          const h = 22 * ep.scale;
+          g.fillStyle(0x3f2e21, 0.96);
+          g.lineStyle(2, 0x16a34a, 0.95);
+          g.fillRect(ep.x - w * 0.5, ep.y - 58 * ep.scale, w, h);
+          g.strokeRect(ep.x - w * 0.5, ep.y - 58 * ep.scale, w, h);
+          g.fillStyle(0x16a34a, 0.85);
+          g.fillRect(ep.x - w * 0.45, ep.y - 38 * ep.scale, 8 * ep.scale, 10 * ep.scale);
+          g.fillRect(ep.x + w * 0.32, ep.y - 38 * ep.scale, 8 * ep.scale, 12 * ep.scale);
         }
 
         // Collision check near player plane (z in 0.92..1.03)

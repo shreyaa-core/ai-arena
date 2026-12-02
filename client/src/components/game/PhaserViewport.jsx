@@ -123,7 +123,7 @@ export function PhaserViewport({
   ]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0B132B]">
+    <div className="relative h-full w-full overflow-hidden bg-[#120D08]">
       <div
         ref={containerRef}
         className="h-full w-full"

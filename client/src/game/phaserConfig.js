@@ -10,7 +10,7 @@ export function createPhaserGame(parentEl) {
     parent: parentEl,
     width: parentEl.clientWidth || 1280,
     height: parentEl.clientHeight || 720,
-    backgroundColor: "#0B132B",
+    backgroundColor: "#120D08",
     scale: {
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,

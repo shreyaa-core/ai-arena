@@ -25,14 +25,14 @@ export class WorldMapScene extends Phaser.Scene {
     const scaleX = width / 1140;
     const scaleY = height / 560;
 
-    // Atmosphere & starfield
+    // Ancient Relic Map backdrop & golden compass rings
     const bg = this.add.graphics();
-    bg.fillGradientStyle(0x070d1f, 0x0b132b, 0x101c3a, 0x182548, 1);
+    bg.fillGradientStyle(0x120d08, 0x171009, 0x241911, 0x1b130c, 1);
     bg.fillRect(0, 0, width, height);
 
-    // Subtle orbital ring guides
+    // Subtle carved temple compass ring guides
     const guides = this.add.graphics();
-    guides.lineStyle(1, 0x38bdf8, 0.14);
+    guides.lineStyle(1.5, 0xf59e0b, 0.18);
     guides.strokeEllipse(width * 0.5, height * 0.52, width * 0.78, height * 0.66);
     guides.strokeEllipse(width * 0.5, height * 0.52, width * 0.52, height * 0.42);
 

@@ -7,6 +7,7 @@ import { api } from "../../services/apiClient.js";
 import { getVolumeSettings, saveVolumeSettings } from "../../utils/sound.js";
 import { Button } from "../ui/button.jsx";
 import { Input } from "../ui/input.jsx";
+import { MascotBot } from "./MascotBot.jsx";
 
 export function ActiveSystemModal() {
   const {
@@ -136,6 +137,7 @@ export function ModalShell({ title, subtitle, children, onClose, maxWidth = "max
 function TutorialModalContent({ tutorialId, onClose, actions }) {
   const tut = TUTORIALS[tutorialId];
   const [step, setStep] = useState(0);
+  const [demoRun, setDemoRun] = useState(false);
   if (!tut) return null;
   const current = tut.steps[step];
   const isLast = step >= tut.steps.length - 1;
@@ -143,8 +145,33 @@ function TutorialModalContent({ tutorialId, onClose, actions }) {
   return (
     <ModalShell title={tut.title} subtitle={`Briefing ${step + 1} / ${tut.steps.length}`} onClose={onClose}>
       <div className="rounded-xl border border-teal-500/30 bg-slate-900/75 p-4">
-        <h3 className="font-display text-lg font-semibold text-amber-300">{current.title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-slate-200">{current.body}</p>
+        <div className="flex items-start gap-3">
+          <MascotBot mood={demoRun ? "happy" : "idle"} size="md" />
+          <div className="flex-1">
+            <h3 className="font-display text-lg font-semibold text-amber-300">{current.title}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{current.body}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 border-t border-slate-700/70 pt-3">
+          <Button size="sm" variant="outline" onClick={() => setDemoRun((v) => !v)}>
+            {demoRun ? "Hide Mascot Live Demo" : "Run Mascot Live Demo"}
+          </Button>
+          {demoRun && (
+            <div className="mt-2.5 grid gap-2 text-xs sm:grid-cols-2">
+              <div className="rounded-lg border border-rose-500/30 bg-rose-950/25 p-2.5">
+                <p className="font-mono text-rose-300">Weak Prompt:</p>
+                <p className="mt-1 text-slate-300">“Summarize AI tools for my team.”</p>
+              </div>
+              <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/25 p-2.5">
+                <p className="font-mono text-emerald-300">NOVA-Bit Upgraded Prompt:</p>
+                <p className="mt-1 text-slate-200">
+                  “Act as an ops analyst for a non-technical team. Compare 3 tools in a table under 150 words, cite real sources, and flag gaps.”
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       <div className="mt-5 flex items-center justify-between">
         <Button variant="ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>

@@ -61,6 +61,9 @@ describe("AI Arena client UI & migration helpers", () => {
     fireEvent.click(screen.getByRole("button", { name: /Quick Challenge/i }));
 
     expect(await screen.findByText(/AI Machine Charge: 0%/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Mini-Robot Mascot/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Mascot Auto-Fix/i }));
+    expect(await screen.findByText(/Auto-Fix applied!/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /\+ Assign Role/i }));
     fireEvent.click(screen.getByRole("button", { name: /\+ Grounding Rule/i }));
 

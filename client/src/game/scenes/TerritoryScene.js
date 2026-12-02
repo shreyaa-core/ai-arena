@@ -282,11 +282,19 @@ export class TerritoryScene extends Phaser.Scene {
     this.physics.add.existing(this.player);
     this.player.body.setCollideWorldBounds(true);
 
-    // Floating companion NOVA orb trailing the explorer
-    this.novaOrb = this.add.container(160, 330);
-    const novaHalo = this.add.circle(0, 0, 13, 0x38bdf8, 0.25);
-    const novaCore = this.add.circle(0, 0, 7.5, 0x22d3ee, 1).setStrokeStyle(1.5, 0xffffff, 0.95);
-    this.novaOrb.add([novaHalo, novaCore]);
+    // Hovering Mini-Robot Companion (NOVA-Bit) trailing the explorer
+    this.novaOrb = this.add.container(155, 330);
+    const botThrust = this.add.triangle(0, 14, -5, 8, 5, 8, 0, 17, 0xf59e0b, 0.85);
+    const botLeftArm = this.add.rectangle(-12, 3, 6, 4, 0x38bdf8, 1);
+    const botRightArm = this.add.rectangle(12, 3, 6, 4, 0x38bdf8, 1);
+    const botBody = this.add.rectangle(0, 4, 18, 12, 0x1c2541, 1).setStrokeStyle(1.5, 0x14b8a6, 0.95);
+    const botHead = this.add.rectangle(0, -7, 20, 13, 0x1e293b, 1).setStrokeStyle(1.5, 0xf8fafc, 0.9);
+    const botVisor = this.add.rectangle(0, -7, 15, 7, 0x0b132b, 1);
+    const botEyeL = this.add.circle(-4, -7, 2, 0x22d3ee, 1);
+    const botEyeR = this.add.circle(4, -7, 2, 0x22d3ee, 1);
+    const botAntLine = this.add.rectangle(0, -16, 2, 6, 0x94a3b8, 1);
+    const botAntTip = this.add.circle(0, -19, 2.5, 0xfbbf24, 1);
+    this.novaOrb.add([botThrust, botLeftArm, botRightArm, botBody, botHead, botVisor, botEyeL, botEyeR, botAntLine, botAntTip]);
 
     // Contextual world interaction prompt
     this.promptHint = this.add

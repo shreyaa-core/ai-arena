@@ -1,7 +1,9 @@
-import { useMemo } from "react";
-import { Cpu, Flame, ShieldAlert, Sparkles, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Cpu, Flame, ScanLine, ShieldAlert, Sparkles, Wrench, Zap } from "lucide-react";
 import { CRITERION_LABEL } from "../../data/domains.js";
 import { evaluateRubric } from "../../engine/scoring.js";
+import { MascotBot } from "../game/MascotBot.jsx";
+import { Button } from "../ui/button.jsx";
 
 const PROMPT_CHIPS = [
   { label: "+ Assign Role", snippet: "You are a senior specialist acting as " },
@@ -18,14 +20,25 @@ const IMAGE_CHIPS = [
 ];
 
 /**
- * Live visual AI machine & Boss HP meter that reacts in real time to player input.
+ * Live visual AI machine, Boss HP meter, and Mini-Robot Mascot assistant that
+ * scans drafts, highlights missing rules, and performs helper auto-fix passes.
  */
-export function LiveMachinePanel({ challenge, response, streak = 0, onInsertSnippet, disabled = false }) {
+export function LiveMachinePanel({
+  challenge,
+  response,
+  streak = 0,
+  onInsertSnippet,
+  onAutoFixWorkflow,
+  disabled = false,
+}) {
+  const [mascotTaskState, setMascotTaskState] = useState("idle"); // idle | scanning | fixing
+  const [scanNote, setScanNote] = useState("");
+
   const liveEval = useMemo(() => {
     try {
       return evaluateRubric(challenge, response);
     } catch {
-      return { score: 0, criteria: [] };
+      return { score: 0, criteria: [], improvements: [], strengths: [] };
     }
   }, [challenge, response]);
 
@@ -34,8 +47,89 @@ export function LiveMachinePanel({ challenge, response, streak = 0, onInsertSnip
   const isBoss = Boolean(challenge?.isBoss);
   const chips = challenge?.type === "image-prompt" ? IMAGE_CHIPS : PROMPT_CHIPS;
 
+  const derivedMood =
+    mascotTaskState !== "idle"
+      ? mascotTaskState
+      : power >= 80
+        ? "happy"
+        : power > 0 && power < 35
+          ? "warning"
+          : "idle";
+
+  const nextTip = liveEval.improvements?.[0];
+  const mascotSpeech =
+    scanNote ||
+    (power >= 85
+      ? isBoss
+        ? "Boss shield nearly shattered! Hit Submit Solution to restore the sector!"
+        : "Overdrive ready! All core signals look sharp — fire when ready!"
+      : nextTip
+        ? `Scan hint: ${nextTip}`
+        : "I'm NOVA-Bit! Start drafting or press Scan / Auto-Fix and I'll inspect your setup.");
+
+  const handleMascotScan = () => {
+    setMascotTaskState("scanning");
+    const missing = liveEval.improvements?.slice(0, 2).join(" • ");
+    setScanNote(
+      missing
+        ? `Diagnostics complete (${power}% power): ${missing}`
+        : `Diagnostics complete: ${power}% charged — strong coverage!`,
+    );
+    setTimeout(() => setMascotTaskState("idle"), 900);
+  };
+
+  const handleMascotAutoFix = () => {
+    setMascotTaskState("fixing");
+    if (challenge?.payload?.kind === "text" && onInsertSnippet) {
+      const additions = [];
+      if (challenge.type === "image-prompt") {
+        additions.push("clean stylized illustration, isometric three-quarter framing, dramatic rim lighting, no text, no letters, no watermark.");
+      } else {
+        additions.push("You are an expert assistant. Use plain-language bullets under 180 words, cite real sources, flag uncertainty, and do not invent facts.");
+      }
+      onInsertSnippet(additions.join(" "));
+      setScanNote("Auto-Fix applied! I added role, structure, and grounding constraints — customize them to match the exact scenario.");
+    } else if (challenge?.payload?.kind === "workflow" && onAutoFixWorkflow) {
+      const msg = onAutoFixWorkflow();
+      if (msg) setScanNote(msg);
+    }
+    setTimeout(() => setMascotTaskState("idle"), 950);
+  };
+
+  const canAutoFix =
+    !disabled && (challenge?.payload?.kind === "text" || challenge?.payload?.kind === "workflow");
+
   return (
-    <div className="space-y-2.5 rounded-xl border border-teal-500/35 bg-slate-950/70 p-3.5">
+    <div className="space-y-3 rounded-xl border border-teal-500/35 bg-slate-950/75 p-3.5">
+      {/* Mini-Robot Mascot Live Companion Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700/80 bg-slate-900/75 p-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <MascotBot mood={derivedMood} size="md" />
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-xs uppercase tracking-wider text-teal-400">
+              NOVA-Bit Helper Robot · {mascotTaskState === "idle" ? "Online" : mascotTaskState}
+            </p>
+            <p className="mt-0.5 text-sm leading-snug text-slate-100">{mascotSpeech}</p>
+          </div>
+        </div>
+
+        {!disabled && (
+          <div className="flex shrink-0 flex-wrap gap-1.5">
+            <Button type="button" size="sm" variant="outline" onClick={handleMascotScan}>
+              <ScanLine className="mr-1.5 h-3.5 w-3.5 text-sky-400" />
+              Mascot Scan
+            </Button>
+            {canAutoFix && (
+              <Button type="button" size="sm" variant="default" onClick={handleMascotAutoFix}>
+                <Wrench className="mr-1.5 h-3.5 w-3.5" />
+                Mascot Auto-Fix
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Reactor / Boss HP Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {isBoss ? (
@@ -109,7 +203,7 @@ export function LiveMachinePanel({ challenge, response, streak = 0, onInsertSnip
         </div>
       )}
 
-      {/* Quick Prompt Building Block Chips for Text Challenges */}
+      {/* Quick Prompt Building Block Chips */}
       {challenge?.payload?.kind === "text" && !disabled && onInsertSnippet && (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
           <span className="inline-flex items-center gap-1 text-xs text-slate-400">

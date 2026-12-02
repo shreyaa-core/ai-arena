@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Bot, Mic, Send, Volume2, X, Sparkles } from "lucide-react";
+import { Mic, Send, Volume2, X } from "lucide-react";
 import { useGame } from "../../context/GameContext.jsx";
 import { api } from "../../services/apiClient.js";
 import { speakText, stopSpeaking } from "../../utils/speech.js";
 import { Button } from "../ui/button.jsx";
 import { Input } from "../ui/input.jsx";
+import { MascotBot } from "./MascotBot.jsx";
 
 export function NovaCompanion() {
   const { state, activeWorld, serverHealth, t } = useGame();
@@ -59,34 +60,24 @@ export function NovaCompanion() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="hud-panel group flex items-center gap-2.5 rounded-full border-teal-400/50 px-4 py-2.5 text-sm font-medium text-white shadow-xl hover:border-teal-300"
+          className="hud-panel group flex items-center gap-2 rounded-full border-teal-400/50 px-3.5 py-1.5 text-sm font-medium text-white shadow-xl hover:border-teal-300"
         >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-teal-500/20 text-teal-300">
-            <Bot className="h-4 w-4" />
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400" />
-          </span>
+          <MascotBot mood="idle" size="sm" />
           <span className="font-display">{t.askNova}</span>
         </button>
       ) : (
-        <div className="game-dialogue-box flex h-[420px] w-[340px] flex-col overflow-hidden rounded-2xl shadow-2xl sm:w-[370px]">
+        <div className="game-dialogue-box flex h-[430px] w-[350px] flex-col overflow-hidden rounded-2xl shadow-2xl sm:w-[385px]">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-700/80 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-slate-700/80 px-4 py-2.5">
             <div className="flex items-center gap-2.5">
-              <div
-                className={`flex h-9 w-9 items-center justify-center rounded-full border ${
-                  mood === "thinking"
-                    ? "animate-pulse border-amber-400 bg-amber-500/20 text-amber-300"
-                    : mood === "warning"
-                      ? "border-rose-400 bg-rose-500/20 text-rose-300"
-                      : "border-teal-400 bg-teal-500/20 text-teal-300"
-                }`}
-              >
-                <Sparkles className="h-4 w-4" />
-              </div>
+              <MascotBot
+                mood={mood === "thinking" ? "scanning" : mood}
+                size="sm"
+              />
               <div>
-                <h3 className="font-display text-sm font-semibold text-white">NOVA Guide</h3>
-                <p className="text-[11px] text-slate-400">
-                  {serverHealth.groqConfigured ? "Live Groq AI Coach" : "Offline Tactical Guide"}
+                <h3 className="font-display text-sm font-semibold text-white">NOVA-Bit Mascot</h3>
+                <p className="text-xs text-slate-400">
+                  {serverHealth.groqConfigured ? "Live Groq AI Helper" : "Offline Robot Helper"}
                 </p>
               </div>
             </div>

@@ -184,6 +184,24 @@ export function MissionModal() {
             playLock();
             setTextVal((prev) => (prev ? `${prev.trimEnd()} ${snippet}` : snippet));
           }}
+          onAutoFixWorkflow={() => {
+            const steps = challenge.payload.steps || [];
+            const riskyPicked = workflowIds.find((id) => steps.find((s) => s.id === id)?.risky);
+            if (riskyPicked) {
+              playLock();
+              setWorkflowIds((w) => w.filter((x) => x !== riskyPicked));
+              return `Auto-Fix removed unsafe step "${steps.find((s) => s.id === riskyPicked)?.label}"!`;
+            }
+            const nextRequired = steps
+              .filter((s) => s.order !== undefined && !workflowIds.includes(s.id))
+              .sort((a, b) => a.order - b.order)[0];
+            if (nextRequired) {
+              playLock();
+              setWorkflowIds((w) => [...w, nextRequired.id]);
+              return `Auto-Fix added safe stage "${nextRequired.label}"!`;
+            }
+            return "Pipeline already contains every safe stage — double-check ordering!";
+          }}
         />
 
         {/* Visual Prompt Reference (Static image or Procedural SVG Scene) */}

@@ -10,6 +10,7 @@ import { connectSocket, disconnectSocket } from "../../services/socketService.js
 import { playClick, playCoin, playLevelUp } from "../../utils/sound.js";
 import { recordBlitzRun, recordSubmission } from "../../utils/storage.js";
 import { ModalShell } from "../game/PauseSettingsModals.jsx";
+import { MascotBot } from "../game/MascotBot.jsx";
 import { Button } from "../ui/button.jsx";
 import { Input } from "../ui/input.jsx";
 import { Textarea } from "../ui/textarea.jsx";
@@ -33,13 +34,28 @@ function PlaygroundContent({ onClose }) {
   const [userPrompt, setUserPrompt] = useState("Explain 3 checks to catch hallucinated citations in under 90 words.");
   const [output, setOutput] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [mascotMood, setMascotMood] = useState("idle");
+
+  const runMascotAutoTune = () => {
+    setMascotMood("fixing");
+    setSysPrompt("You are a senior AI specialist. Deliver plain-language, verified answers with zero invented facts.");
+    setUserPrompt((prev) => {
+      const clean = prev.trim() || "Explain how to verify AI claims";
+      if (/under \d+ words/i.test(clean) && /cite|source|flag uncertain/i.test(clean)) return clean;
+      return `${clean}. Format as crisp numbered bullets under 120 words, cite real sources or mark 'Unverified', and highlight limitations.`;
+    });
+    toast.success("NOVA-Bit Auto-Tuned your prompt structure!");
+    setTimeout(() => setMascotMood("happy"), 500);
+  };
 
   const runPrompt = async () => {
     setBusy(true);
+    setMascotMood("scanning");
     try {
       if (serverHealth.groqConfigured) {
         const res = await api.aiPlayground({ systemPrompt: sysPrompt, userPrompt });
         setOutput({ mode: "live", provider: `${res.provider} (${res.model})`, text: res.output });
+        setMascotMood("happy");
       } else {
         const sim = simulatePromptOutput(CHALLENGES[0], `${sysPrompt}\n${userPrompt}`);
         setOutput({
@@ -47,8 +63,10 @@ function PlaygroundContent({ onClose }) {
           provider: "Deterministic Simulation Engine (Groq key not configured)",
           text: sim.simulatedOutput,
         });
+        setMascotMood("happy");
       }
     } catch (err) {
+      setMascotMood("warning");
       toast.error(err.message);
     } finally {
       setBusy(false);
@@ -58,16 +76,24 @@ function PlaygroundContent({ onClose }) {
   return (
     <ModalShell title="AI Training Lab & Playground" subtitle="Live Groq / Simulation Sandbox" onClose={onClose}>
       <div className="space-y-3 text-xs">
-        <div className="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-slate-300">
-          {serverHealth.groqConfigured
-            ? "Live Groq API ready — prompts execute directly against Llama 3.3 on Groq."
-            : "Groq API key not configured — running deterministic Simulation Mode transparently."}
+        <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 text-slate-300">
+          <MascotBot mood={mascotMood} size="sm" />
+          <span>
+            {serverHealth.groqConfigured
+              ? "NOVA-Bit is ready — run prompts live on Groq or click Mascot Auto-Tune to sharpen your draft."
+              : "NOVA-Bit running in Simulation Mode — click Mascot Auto-Tune or Execute Prompt to test."}
+          </span>
         </div>
         <Input value={sysPrompt} onChange={(e) => setSysPrompt(e.target.value)} placeholder="System Role Instruction…" />
         <Textarea rows={4} value={userPrompt} onChange={(e) => setUserPrompt(e.target.value)} placeholder="User Prompt…" />
-        <Button onClick={runPrompt} disabled={busy}>
-          <FlaskConical className="mr-1.5 h-4 w-4" /> {busy ? "Running…" : "Execute Prompt"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={runPrompt} disabled={busy}>
+            <FlaskConical className="mr-1.5 h-4 w-4" /> {busy ? "Running…" : "Execute Prompt"}
+          </Button>
+          <Button type="button" variant="outline" onClick={runMascotAutoTune}>
+            <Bot className="mr-1.5 h-4 w-4 text-teal-400" /> Mascot Auto-Tune Prompt
+          </Button>
+        </div>
         {output && (
           <div className="rounded-xl border border-teal-500/35 bg-slate-950 p-3">
             <p className="font-mono text-[10px] uppercase text-teal-400">{output.provider}</p>

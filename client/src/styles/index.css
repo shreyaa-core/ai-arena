@@ -151,3 +151,34 @@
   border: 1px solid rgba(20, 184, 166, 0.4);
   box-shadow: 0 16px 40px rgba(2, 6, 23, 0.65);
 }
+
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes mascotWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes mascotScan {
+  0%, 100% { transform: translateY(-5px); opacity: 0.45; }
+  50% { transform: translateY(5px); opacity: 1; }
+}
+
+.mascot-float {
+  animation: mascotFloat 2.4s ease-in-out infinite;
+}
+
+.mascot-arm-left {
+  animation: mascotWave 0.65s ease-in-out infinite;
+}
+
+.mascot-arm-right {
+  animation: mascotWave 0.65s ease-in-out infinite reverse;
+}
+
+.mascot-scan-line {
+  animation: mascotScan 0.7s ease-in-out infinite;
+}

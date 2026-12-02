@@ -80,7 +80,9 @@ export function PhaserViewport({
           ? "TitleScene"
           : screen === "worldmap"
             ? "WorldMapScene"
-            : "TerritoryScene";
+            : screen === "runner"
+              ? "RunnerScene"
+              : "TerritoryScene";
 
       const payload = {
         worldId: activeWorldId,
@@ -94,7 +96,7 @@ export function PhaserViewport({
         alias: state.profile?.alias || "Explorer",
       };
 
-      for (const s of ["TitleScene", "WorldMapScene", "TerritoryScene"]) {
+      for (const s of ["TitleScene", "WorldMapScene", "TerritoryScene", "RunnerScene"]) {
         if (s !== targetKey && game.scene.isActive(s)) {
           game.scene.stop(s);
         }

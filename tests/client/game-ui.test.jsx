@@ -93,4 +93,13 @@ describe("AI Arena client UI & migration helpers", () => {
 
     expect(await screen.findByRole("button", { name: /Continue Adventure/i })).toBeInTheDocument();
   });
+
+  it("launches Temple Run: AI Sprint runner mode and renders HUD controls cleanly", async () => {
+    localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Temple Run: AI Sprint/i }));
+
+    expect(await screen.findByRole("button", { name: /Jump \(W \/ Space\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Leave Run/i })).toBeInTheDocument();
+  });
 });

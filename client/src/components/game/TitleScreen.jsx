@@ -12,6 +12,7 @@ export function TitleScreen() {
     recommended,
     serverHealth,
     authUser,
+    setScreen,
     enterWorldMap,
     openMission,
     setActiveModal,
@@ -94,6 +95,22 @@ export function TitleScreen() {
               {hasProgress ? "New Explorer / Customize" : t.playGame}
             </span>
             <span className="font-mono text-xs opacity-75">Story Campaign</span>
+          </Button>
+
+          <Button
+            size="lg"
+            variant="default"
+            className="justify-between text-base"
+            onClick={() => {
+              playClick();
+              setScreen("runner");
+            }}
+          >
+            <span className="flex items-center gap-2.5">
+              <Zap className="h-5 w-5" />
+              Temple Run: AI Sprint
+            </span>
+            <span className="font-mono text-xs opacity-80">3-Lane Runner</span>
           </Button>
 
           <div className="grid grid-cols-2 gap-2.5">

@@ -6,6 +6,7 @@ import { NovaCompanion } from "./components/game/NovaCompanion.jsx";
 import { OnboardingModal } from "./components/game/OnboardingModal.jsx";
 import { ActiveSystemModal } from "./components/game/PauseSettingsModals.jsx";
 import { PhaserViewport } from "./components/game/PhaserViewport.jsx";
+import { RunnerOverlayHUD } from "./components/game/RunnerOverlayHUD.jsx";
 import { TitleScreen } from "./components/game/TitleScreen.jsx";
 import { GameplayModesModal } from "./components/modes/GameplayModesModal.jsx";
 import { MissionModal } from "./components/modes/MissionModal.jsx";
@@ -78,9 +79,15 @@ function GameRoot() {
         onActivateStation={handleActivateStation}
       />
 
-      {screen === "title" ? <TitleScreen /> : <GameHUD />}
+      {screen === "title" ? (
+        <TitleScreen />
+      ) : screen === "runner" ? (
+        <RunnerOverlayHUD />
+      ) : (
+        <GameHUD />
+      )}
 
-      {screen !== "title" && <NovaCompanion />}
+      {screen !== "title" && screen !== "runner" && <NovaCompanion />}
 
       {activeModal?.type === "onboarding" && <OnboardingModal />}
       <ActiveSystemModal />

@@ -267,6 +267,14 @@ export function GameHUD() {
             <div className="flex items-center gap-1 border-l border-slate-700 pl-2">
               <Button
                 size="sm"
+                variant="hero"
+                className="h-7 px-2.5 text-xs"
+                onClick={() => setScreen("runner")}
+              >
+                AI Sprint Runner
+              </Button>
+              <Button
+                size="sm"
                 variant="ghost"
                 className="h-7 px-2 text-xs"
                 onClick={() => setActiveModal({ type: "playground" })}

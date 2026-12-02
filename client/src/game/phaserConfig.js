@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { TitleScene } from "./scenes/TitleScene.js";
 import { WorldMapScene } from "./scenes/WorldMapScene.js";
 import { TerritoryScene } from "./scenes/TerritoryScene.js";
+import { RunnerScene } from "./scenes/RunnerScene.js";
 
 export function createPhaserGame(parentEl) {
   return new Phaser.Game({
@@ -21,6 +22,6 @@ export function createPhaserGame(parentEl) {
         debug: false,
       },
     },
-    scene: [TitleScene, WorldMapScene, TerritoryScene],
+    scene: [TitleScene, WorldMapScene, TerritoryScene, RunnerScene],
   });
 }

@@ -9,17 +9,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border border-emerald-300/50 border-b-4 border-b-emerald-900 hover:brightness-110 shadow-[0_6px_16px_rgba(16,185,129,0.28)]",
+          "bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border border-emerald-300/40 border-b-4 border-b-emerald-950 hover:brightness-110 shadow-[0_6px_16px_rgba(34,197,94,0.28)]",
         destructive:
           "bg-gradient-to-b from-red-500 to-red-700 text-white border border-red-300/40 border-b-4 border-b-red-950 hover:brightness-110",
         outline:
-          "border-2 border-amber-600/60 border-b-4 border-b-amber-900 bg-[#2A1D13]/90 text-amber-100 hover:border-amber-400 hover:bg-[#3A281A]",
+          "border-2 border-slate-600/80 border-b-4 border-b-slate-900 bg-[#151D28]/90 text-slate-100 hover:border-amber-400 hover:bg-[#1E293B]",
         secondary:
-          "border border-amber-700/50 bg-[#2C1F14] text-amber-100 hover:border-amber-500 hover:bg-[#3A281A]",
-        ghost: "text-amber-200/85 hover:bg-amber-900/30 hover:text-amber-50",
+          "border border-slate-700 bg-[#1B2432] text-slate-100 hover:border-amber-500 hover:bg-[#243144]",
+        ghost: "text-slate-300 hover:bg-slate-800/80 hover:text-amber-300",
         link: "text-amber-400 underline-offset-4 hover:underline",
-        hero: "bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-[#1B1006] font-bold border border-amber-200/70 border-b-4 border-b-amber-900 shadow-[0_8px_24px_rgba(245,158,11,0.42)] hover:brightness-110",
-        subtle: "border border-amber-800/50 bg-[#1F160F] text-amber-100 hover:border-amber-500/60 hover:bg-[#2C1F14]",
+        hero: "bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-[#0B1017] font-bold border border-amber-200/75 border-b-4 border-b-amber-900 shadow-[0_8px_24px_rgba(245,158,11,0.45)] hover:brightness-110",
+        subtle: "border border-slate-700/70 bg-[#131B26] text-slate-100 hover:border-amber-500/60 hover:bg-[#1E293B]",
       },
       size: {
         default: "h-10 px-4 py-2 text-sm",

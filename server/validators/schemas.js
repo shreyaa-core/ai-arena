@@ -108,3 +108,12 @@ export const aiPlaygroundSchema = z.object({
   temperature: z.number().min(0).max(1.5).default(0.4),
   maxTokens: z.number().int().min(50).max(1024).default(450),
 });
+
+export const aiEfficiencyQuestionSchema = z.object({
+  taskType: z
+    .enum(["loot_drop", "medkit_heal", "weapon_upgrade", "airstrike", "finisher", "mission_clearance"])
+    .default("mission_clearance"),
+  difficulty: z.enum(["rookie", "standard", "elite"]).default("standard"),
+  combatContext: z.string().max(400).optional(),
+  nonce: z.number().int().optional(),
+});

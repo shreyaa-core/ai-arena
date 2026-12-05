@@ -46,31 +46,31 @@
 }
 
 /*
- * Temple Run Relic Palette:
- * Obsidian Jungle #120D08 | Carved Sandstone #241911 | Relic Gold #F59E0B | Jungle Jade #10B981 | Parchment #FEF3C7
+ * PUBG / Free Fire Tactical Battlegrounds Palette:
+ * Drop-Zone Obsidian #0B1017 | Tactical Armor Slate #151D28 | Airdrop Gold #F59E0B | Strike Green #22C55E | Safe Zone Cyan #38BDF8
  */
 :root {
   --radius: 0.625rem;
-  --background: #120d08;
-  --foreground: #fef3c7;
-  --card: #1f160f;
-  --card-foreground: #fef3c7;
-  --popover: #271b12;
-  --popover-foreground: #fef3c7;
-  --primary: #10b981;
-  --primary-foreground: #042117;
-  --secondary: #2b1e14;
-  --secondary-foreground: #fef3c7;
-  --muted: #291e16;
-  --muted-foreground: #d6c3a5;
-  --accent: #38271a;
-  --accent-foreground: #fffbeb;
-  --destructive: #dc2626;
+  --background: #0b1017;
+  --foreground: #f8fafc;
+  --card: #131b26;
+  --card-foreground: #f8fafc;
+  --popover: #17202d;
+  --popover-foreground: #f8fafc;
+  --primary: #22c55e;
+  --primary-foreground: #052e16;
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1b2432;
+  --muted-foreground: #94a3b8;
+  --accent: #243144;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: rgba(245, 158, 11, 0.32);
-  --input: rgba(245, 158, 11, 0.38);
+  --border: rgba(245, 158, 11, 0.34);
+  --input: rgba(56, 189, 248, 0.36);
   --ring: #f59e0b;
-  --highlight: #10b981;
+  --highlight: #22c55e;
   --gold: #f59e0b;
   --success: #22c55e;
   --warning: #f59e0b;
@@ -140,20 +140,20 @@
 }
 
 .hud-panel {
-  background: linear-gradient(180deg, rgba(44, 30, 20, 0.94), rgba(22, 15, 10, 0.96));
+  background: linear-gradient(180deg, rgba(21, 29, 40, 0.94), rgba(11, 16, 23, 0.96));
   backdrop-filter: blur(8px);
-  border: 2px solid rgba(217, 119, 6, 0.55);
-  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.14), 0 10px 26px rgba(0, 0, 0, 0.65);
+  border: 1.5px solid rgba(245, 158, 11, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 26px rgba(0, 0, 0, 0.68);
 }
 
 .game-dialogue-box {
-  background: linear-gradient(180deg, rgba(42, 29, 19, 0.97), rgba(20, 14, 9, 0.98));
-  border: 2px solid rgba(245, 158, 11, 0.62);
-  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18), 0 18px 46px rgba(0, 0, 0, 0.8);
+  background: linear-gradient(180deg, rgba(23, 32, 45, 0.97), rgba(11, 16, 23, 0.98));
+  border: 2px solid rgba(245, 158, 11, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 48px rgba(0, 0, 0, 0.82);
 }
 
 .temple-title-crest {
-  text-shadow: 0 4px 0 #78350f, 0 8px 24px rgba(245, 158, 11, 0.45);
+  text-shadow: 0 4px 0 #78350f, 0 8px 26px rgba(245, 158, 11, 0.45);
 }
 
 @keyframes mascotFloat {

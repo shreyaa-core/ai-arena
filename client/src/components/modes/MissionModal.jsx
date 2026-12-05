@@ -12,6 +12,7 @@ import { speakText } from "../../utils/speech.js";
 import { Button } from "../ui/button.jsx";
 import { Textarea } from "../ui/textarea.jsx";
 import { DynamicScenePreview } from "../game/DynamicScenePreview.jsx";
+import { EfficiencyGatePanel } from "../game/EfficiencyGatePanel.jsx";
 import { ModalShell } from "../game/PauseSettingsModals.jsx";
 import { LiveMachinePanel } from "./LiveMachinePanel.jsx";
 
@@ -34,6 +35,8 @@ export function MissionModal() {
   const [seconds, setSeconds] = useState(0);
   const [useLiveAi, setUseLiveAi] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [gateCleared, setGateCleared] = useState(false);
+  const [gateTakeaway, setGateTakeaway] = useState("");
   const resultRef = useRef(null);
 
   useEffect(() => {
@@ -51,6 +54,8 @@ export function MissionModal() {
     setSimPreview(null);
     setResult(null);
     setSeconds(0);
+    setGateCleared(false);
+    setGateTakeaway("");
     setUseLiveAi(Boolean(serverHealth.groqConfigured));
   }, [initialChallenge?.id]);
 
@@ -147,7 +152,33 @@ export function MissionModal() {
       onClose={close}
       maxWidth="max-w-3xl"
     >
+      {!gateCleared ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+            <strong>Tactical Clearance Required:</strong> Answer this dynamically generated AI Efficiency question before entering <strong>{challenge.title}</strong>.
+          </div>
+          <EfficiencyGatePanel
+            taskType="mission_clearance"
+            difficulty={challenge.isBoss ? "elite" : "standard"}
+            combatContext={`${challenge.title}: ${challenge.task}`}
+            allowRetryOnWrong
+            onResolved={({ question }) => {
+              setGateCleared(true);
+              setGateTakeaway(question.explanation);
+              toast.success("AI Efficiency Gate Cleared! Mission unlocked.");
+            }}
+          />
+        </div>
+      ) : (
       <div className="space-y-4">
+        {gateTakeaway && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>
+              <strong>Gate Cleared:</strong> {gateTakeaway}
+            </span>
+          </div>
+        )}
         {/* Scenario Box */}
         <div className="rounded-xl border border-slate-700/80 bg-slate-900/75 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -584,6 +615,7 @@ export function MissionModal() {
           </div>
         )}
       </div>
+      )}
     </ModalShell>
   );
 }

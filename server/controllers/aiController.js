@@ -6,7 +6,8 @@ import {
   sanitizeForPrompt,
 } from "../services/ai/aiGateway.js";
 import { evaluatePromptWithAi } from "../services/ai/hybridEvaluator.js";
-import { aiChatSchema, aiEvaluateSchema, aiPlaygroundSchema } from "../validators/schemas.js";
+import { generateDynamicEfficiencyQuestion } from "../services/ai/efficiencyGenerator.js";
+import { aiChatSchema, aiEfficiencyQuestionSchema, aiEvaluateSchema, aiPlaygroundSchema } from "../validators/schemas.js";
 
 function actorKey(req) {
   return req.user?.id || req.ip || "anon";
@@ -131,4 +132,20 @@ export async function aiSpeechTranscribe(req, res) {
     return res.status(result.status === "quota_exceeded" ? 429 : 503).json(result);
   }
   return res.json({ text: result.text, provider: result.provider, model: result.model });
+}
+
+export async function aiEfficiencyQuestion(req, res) {
+  const parsed = aiEfficiencyQuestionSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid efficiency question request" });
+  }
+  const result = await generateDynamicEfficiencyQuestion({
+    actorKey: actorKey(req),
+    userId: req.user?.id || null,
+    ...parsed.data,
+  });
+  if (!result.ok) {
+    return res.status(result.status === "quota_exceeded" ? 429 : 503).json(result);
+  }
+  return res.json(result);
 }

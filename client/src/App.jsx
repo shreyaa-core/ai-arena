@@ -6,7 +6,7 @@ import { NovaCompanion } from "./components/game/NovaCompanion.jsx";
 import { OnboardingModal } from "./components/game/OnboardingModal.jsx";
 import { ActiveSystemModal } from "./components/game/PauseSettingsModals.jsx";
 import { PhaserViewport } from "./components/game/PhaserViewport.jsx";
-import { RunnerOverlayHUD } from "./components/game/RunnerOverlayHUD.jsx";
+import { BattleOverlayHUD } from "./components/game/BattleOverlayHUD.jsx";
 import { TitleScreen } from "./components/game/TitleScreen.jsx";
 import { GameplayModesModal } from "./components/modes/GameplayModesModal.jsx";
 import { MissionModal } from "./components/modes/MissionModal.jsx";
@@ -68,7 +68,7 @@ function GameRoot() {
   );
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#120D08] text-[#FEF3C7]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#0B1017] text-[#F8FAFC]">
       <PhaserViewport
         screen={screen}
         activeWorldId={activeWorldId}
@@ -81,13 +81,13 @@ function GameRoot() {
 
       {screen === "title" ? (
         <TitleScreen />
-      ) : screen === "runner" ? (
-        <RunnerOverlayHUD />
+      ) : screen === "battle" || screen === "runner" ? (
+        <BattleOverlayHUD />
       ) : (
         <GameHUD />
       )}
 
-      {screen !== "title" && screen !== "runner" && <NovaCompanion />}
+      {screen !== "title" && screen !== "battle" && screen !== "runner" && <NovaCompanion />}
 
       {activeModal?.type === "onboarding" && <OnboardingModal />}
       <ActiveSystemModal />

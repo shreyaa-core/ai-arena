@@ -4,6 +4,7 @@ import {
   generateDynamicBriefChallenge,
   generateDynamicVisualChallenge,
 } from "../../client/src/engine/dynamicChallenges.js";
+import { generateProceduralEfficiencyQuestion } from "../../client/src/engine/dynamicEfficiencyQuestions.js";
 import {
   computeAEI,
   computeBadges,
@@ -133,5 +134,17 @@ describe("AI Arena pure-JS game mechanics", () => {
     const b1 = generateDynamicBriefChallenge(0);
     const b2 = generateDynamicBriefChallenge(1);
     expect(b1.scenario).not.toBe(b2.scenario);
+  });
+
+  it("generates dynamic non-repeating AI efficiency questions with valid option indices", () => {
+    const q1 = generateProceduralEfficiencyQuestion({ taskType: "loot_drop", recentIds: [] });
+    const q2 = generateProceduralEfficiencyQuestion({ taskType: "medkit_heal", recentIds: [q1.topic + ":" + q1.question.slice(0, 72)] });
+
+    expect(q1.options).toHaveLength(4);
+    expect(q1.correctIndex).toBeGreaterThanOrEqual(0);
+    expect(q1.correctIndex).toBeLessThanOrEqual(3);
+    expect(q2.options).toHaveLength(4);
+    expect(q1.question).not.toBe(q2.question);
+    expect(q1.explanation.length).toBeGreaterThan(15);
   });
 });

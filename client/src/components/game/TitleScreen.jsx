@@ -1,4 +1,4 @@
-import { Play, Compass, Swords, Settings, HelpCircle, Info, ShieldCheck, Zap, UserCheck, Coins, Flame } from "lucide-react";
+import { Play, Compass, Swords, Settings, HelpCircle, Info, ShieldCheck, Zap, UserCheck, Coins, Crosshair } from "lucide-react";
 import { Button } from "../ui/button.jsx";
 import { useGame } from "../../context/GameContext.jsx";
 import { playClick } from "../../utils/sound.js";
@@ -21,9 +21,9 @@ export function TitleScreen() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 md:p-8">
-      {/* Top Bar: Carved Temple Relic Status & Explorer Profile */}
+      {/* Top Bar: Tactical Comms & Pilot Profile */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="pointer-events-auto hud-panel flex items-center gap-3 rounded-xl px-4 py-2 text-xs text-amber-100">
+        <div className="pointer-events-auto hud-panel flex items-center gap-3 rounded-xl px-4 py-2 text-xs text-slate-100">
           <span
             className={`h-2.5 w-2.5 rounded-full ${
               serverHealth.groqConfigured ? "bg-emerald-400" : "bg-amber-400"
@@ -32,7 +32,7 @@ export function TitleScreen() {
           <span>
             {serverHealth.groqConfigured ? t.liveAiReadyNotice : t.simulationModeNotice}
           </span>
-          <span className="flex items-center gap-1 border-l border-amber-700/50 pl-3 font-mono text-amber-300">
+          <span className="flex items-center gap-1 border-l border-slate-700 pl-3 font-mono text-amber-300">
             <Coins className="h-3.5 w-3.5" /> {state.coins ?? 100}
           </span>
         </div>
@@ -43,19 +43,18 @@ export function TitleScreen() {
             playClick();
             setActiveModal({ type: "auth" });
           }}
-          className="pointer-events-auto hud-panel flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-amber-100 hover:border-amber-400"
+          className="pointer-events-auto hud-panel flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-slate-100 hover:border-amber-400"
         >
           <UserCheck className="h-4 w-4 text-amber-400" />
           <span>{authUser ? authUser.alias : state.profile?.alias || t.accountSignIn}</span>
         </button>
       </div>
 
-      {/* Centered Temple Run Hero Emblem & Launch Stack */}
+      {/* Centered PUBG / Free Fire Battlegrounds Hero Stack */}
       <div className="pointer-events-auto mx-auto my-auto flex w-full max-w-xl flex-col items-center text-center">
-        {/* Carved Temple Title Banner */}
         <div className="mb-6 flex flex-col items-center">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border-2 border-amber-500/60 bg-[#2A1D13]/90 px-4 py-1 font-mono text-xs uppercase tracking-[0.22em] text-amber-300 shadow-lg">
-            <Flame className="h-3.5 w-3.5 text-orange-400" /> Temple of AI Mastery
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border-2 border-amber-500/60 bg-[#151D28]/95 px-4 py-1 font-mono text-xs uppercase tracking-[0.2em] text-amber-300 shadow-lg">
+            <Crosshair className="h-3.5 w-3.5 text-emerald-400" /> Tactical Battlegrounds · 16-Bot Survival
           </div>
 
           <div className="flex items-center gap-4">
@@ -64,14 +63,14 @@ export function TitleScreen() {
               <h1 className="temple-title-crest font-display text-5xl font-bold tracking-wider text-amber-300 md:text-7xl">
                 {t.gameTitle}
               </h1>
-              <p className="mt-1 text-sm font-medium text-amber-100/90 md:text-base">
-                Sprint ancient AI corridors, smash skill gates &amp; restore six lost temples!
+              <p className="mt-1 text-sm font-medium text-slate-200 md:text-base">
+                Parachute in, answer dynamic AI Efficiency gates for every task &amp; claim #1 BOOYAH!
               </p>
             </div>
           </div>
         </div>
 
-        {/* Iconic Temple Run Center Launch Stack */}
+        {/* Primary Battlezone & Tactical Mission Launch Controls */}
         <div className="w-full max-w-md space-y-3">
           <Button
             size="lg"
@@ -79,15 +78,15 @@ export function TitleScreen() {
             className="h-14 w-full justify-between rounded-xl px-6 text-lg tracking-wide uppercase"
             onClick={() => {
               playClick();
-              setScreen("runner");
+              setScreen("battle");
             }}
           >
             <span className="flex items-center gap-3">
-              <Zap className="h-6 w-6" />
-              Temple Run: AI Sprint
+              <Crosshair className="h-6 w-6" />
+              PUBG / Free Fire Battlezone
             </span>
-            <span className="rounded-md bg-[#1B1006]/25 px-2.5 py-0.5 font-mono text-xs font-bold">
-              RUN!
+            <span className="rounded-md bg-[#0B1017]/25 px-2.5 py-0.5 font-mono text-xs font-bold">
+              DROP IN!
             </span>
           </Button>
 
@@ -121,13 +120,13 @@ export function TitleScreen() {
             >
               <span className="flex items-center gap-2">
                 <Play className="h-4 w-4" />
-                {hasProgress ? "Customize Explorer" : t.playGame}
+                {hasProgress ? "Customize Fighter" : t.playGame}
               </span>
-              <span className="font-mono text-xs opacity-80">Story Temples</span>
+              <span className="font-mono text-xs opacity-80">Sector Missions</span>
             </Button>
           </div>
 
-          {/* Stone Relic Secondary Tablets */}
+          {/* Secondary Combat & Lab Terminals */}
           <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
             <Button
               variant="outline"
@@ -164,7 +163,7 @@ export function TitleScreen() {
                 setActiveModal({ type: "duel" });
               }}
             >
-              <Swords className="h-3.5 w-3.5 text-amber-300" />
+              <Swords className="h-3.5 w-3.5 text-sky-400" />
               {t.multiplayerArena}
             </Button>
 
@@ -220,10 +219,10 @@ export function TitleScreen() {
         </div>
       </div>
 
-      {/* Bottom Stone Footnote */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/75">
-        <span>A/D: Switch Lanes · W/Space: Jump · S: Slide · Explore 6 Temples</span>
-        <span className="font-mono">AEI Relic System · Edition 2.0</span>
+      {/* Bottom Tactical Key Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300/80">
+        <span>WASD: Move · Mouse/Space: Shoot · E/H/Q/F: Dynamic AI Task Gates · G: Grenade</span>
+        <span className="font-mono">AI Arena Battlegrounds · v2.0</span>
       </div>
     </div>
   );

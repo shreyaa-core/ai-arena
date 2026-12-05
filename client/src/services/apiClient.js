@@ -41,6 +41,7 @@ export const api = {
   aiStatus: () => apiRequest("/api/ai/status"),
   novaChat: (payload) => apiRequest("/api/ai/chat", { method: "POST", body: payload }),
   aiPlayground: (payload) => apiRequest("/api/ai/playground", { method: "POST", body: payload }),
+  aiEfficiencyQuestion: (payload) => apiRequest("/api/ai/efficiency-question", { method: "POST", body: payload }),
   aiVision: (payload) => apiRequest("/api/ai/vision", { method: "POST", body: payload }),
   aiStt: (payload) => apiRequest("/api/ai/stt", { method: "POST", body: payload }),
   register: (payload) => apiRequest("/api/auth/register", { method: "POST", body: payload }),

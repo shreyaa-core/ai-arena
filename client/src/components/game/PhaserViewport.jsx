@@ -80,8 +80,8 @@ export function PhaserViewport({
           ? "TitleScene"
           : screen === "worldmap"
             ? "WorldMapScene"
-            : screen === "runner"
-              ? "RunnerScene"
+            : screen === "battle" || screen === "runner"
+              ? "BattleScene"
               : "TerritoryScene";
 
       const payload = {
@@ -96,7 +96,7 @@ export function PhaserViewport({
         alias: state.profile?.alias || "Explorer",
       };
 
-      for (const s of ["TitleScene", "WorldMapScene", "TerritoryScene", "RunnerScene"]) {
+      for (const s of ["TitleScene", "WorldMapScene", "TerritoryScene", "BattleScene"]) {
         if (s !== targetKey && game.scene.isActive(s)) {
           game.scene.stop(s);
         }
@@ -123,7 +123,7 @@ export function PhaserViewport({
   ]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#120D08]">
+    <div className="relative h-full w-full overflow-hidden bg-[#0B1017]">
       <div
         ref={containerRef}
         className="h-full w-full"

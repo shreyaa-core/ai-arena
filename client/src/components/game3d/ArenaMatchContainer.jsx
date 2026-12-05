@@ -66,6 +66,8 @@ export function ArenaMatchContainer() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [paused, setPaused] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
+  const [showFullMap, setShowFullMap] = useState(false);
+  const [mapZoom, setMapZoom] = useState(1);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [pendingTask, setPendingTask] = useState(null);
   const [unlockedTaskIds, setUnlockedTaskIds] = useState([]);
@@ -91,20 +93,39 @@ export function ArenaMatchContainer() {
     return () => clearInterval(id);
   }, [paused, activeChallenge, matchResult]);
 
-  // Escape & Tab key listeners
+  // Escape, Tab, Map (M), & Map Zoom ([ / ]) key listeners
   useEffect(() => {
     const onKey = (e) => {
       if (e.code === "Escape" && !activeChallenge && !matchResult) {
+        if (showFullMap) {
+          setShowFullMap(false);
+          return;
+        }
         setPaused((p) => !p);
       }
       if (e.code === (settings.keybindings?.inventory || "Tab") && !activeChallenge && !matchResult) {
         e.preventDefault();
         setShowInventory((v) => !v);
       }
+      if (
+        (e.code === (settings.keybindings?.map || "KeyM") || (e.key || "").toLowerCase() === "m") &&
+        !activeChallenge &&
+        !matchResult &&
+        !paused
+      ) {
+        e.preventDefault();
+        setShowFullMap((v) => !v);
+      }
+      if (e.code === "BracketRight" || e.key === "=" || e.key === "+") {
+        setMapZoom((z) => Math.min(4, +(z + 0.5).toFixed(1)));
+      }
+      if (e.code === "BracketLeft" || e.key === "-") {
+        setMapZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)));
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeChallenge, matchResult, settings.keybindings]);
+  }, [activeChallenge, matchResult, paused, showFullMap, settings.keybindings]);
 
   // Socket multiplayer state sync
   useEffect(() => {
@@ -239,15 +260,17 @@ export function ArenaMatchContainer() {
     }
   };
 
+  const requiredTreasureKills = hud.treasure?.requiredKills ?? (selectedMode === "training-ground" ? 1 : 3);
+  const treasureReady = Boolean(hud.treasure?.unlocked);
   const objectiveText =
     activeMission?.objectiveSummary ||
-    (selectedMode === "training-ground"
-      ? "Practice aiming, interact with any Supply Crate [E], and test AI Efficiency Terminals safely."
-      : selectedMode === "battle-royale"
-        ? "Stay inside the Blue Containment Zone, gear up via Crates [E], and reach Extraction."
-        : "Eliminate hostile patrols, breach the Intel Bunker [E], and unlock South Helipad Extraction.");
+    (treasureReady
+      ? "TREASURE UNLOCKED! Follow the Golden Beacon to North Plaza and press [E] to claim it!"
+      : selectedMode === "training-ground"
+        ? `Practice fighting (${hud.kills}/${requiredTreasureKills} kill), collect Loots & claim the Golden Treasure [E].`
+        : `Target: Kill opponents (${hud.kills}/${requiredTreasureKills}) to unlock Golden Treasure, loot guns/mags & stay inside shrinking zone.`);
 
-  const isSimulationPaused = paused || showInventory || Boolean(activeChallenge) || Boolean(matchResult);
+  const isSimulationPaused = paused || showInventory || showFullMap || Boolean(activeChallenge) || Boolean(matchResult);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014]">
@@ -285,11 +308,18 @@ export function ArenaMatchContainer() {
           challengeToast={challengeToast}
           paused={paused}
           showInventory={showInventory}
+          showFullMap={showFullMap}
+          mapZoom={mapZoom}
+          onZoomMap={(delta) => setMapZoom((z) => Math.max(1, Math.min(4, +(z + delta).toFixed(1))))}
+          onSetMapZoom={setMapZoom}
+          onToggleMap={() => setShowFullMap((v) => !v)}
           onTogglePause={() => setPaused((p) => !p)}
           onToggleInventory={() => setShowInventory((v) => !v)}
           onTriggerNearestTask={() => handleRequestTaskChallenge(hud.nearestTask)}
+          onInteractOrClaim={() => combatActionsRef.current?.interactOrClaim?.()}
           onMeleeAction={(kind) => combatActionsRef.current?.[kind]?.()}
           onFireAction={() => combatActionsRef.current?.fireShot?.()}
+          onReloadAction={() => combatActionsRef.current?.reloadMag?.()}
           onSelectWeapon={(slotIdx) => combatActionsRef.current?.switchWeapon?.(slotIdx)}
           onExitMatch={() => {
             setMultiplayerRoom(null);

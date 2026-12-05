@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X } from "lucide-react";
+import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X, Map as MapIcon, ZoomIn, ZoomOut } from "lucide-react";
 import { buildMatchArsenal, weaponById } from "../../data/armory.js";
+import { projectMapCoords, TREASURE_CONFIG } from "../../game3d/combatUtils.js";
 import { SettingsPanel } from "../lobby/LobbyModals.jsx";
 import { Button } from "../ui/button.jsx";
 
@@ -16,6 +17,127 @@ function formatTimer(sec) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function TacticalRadarSurface({ hud, zoom = 1, interactive = false, onClick }) {
+  const playerPos = hud.playerPos || { x: 0, y: 0, z: 20 };
+  const centerProj = projectMapCoords(0, 0, playerPos, zoom);
+  const treasure = hud.treasure || { x: TREASURE_CONFIG.x, z: TREASURE_CONFIG.z, unlocked: false };
+  const treasureProj = projectMapCoords(treasure.x, treasure.z, playerPos, zoom);
+  const playerProj = projectMapCoords(playerPos.x, playerPos.z, playerPos, zoom);
+
+  // Scale world roads & structures cleanly under zoom
+  const roadNS = projectMapCoords(0, 0, playerPos, zoom);
+  const bridgeProj = projectMapCoords(0, 34, playerPos, zoom);
+
+  return (
+    <div
+      onClick={onClick}
+      className={`relative h-full w-full overflow-hidden bg-[#0E1319] ${interactive ? "cursor-pointer" : ""}`}
+    >
+      {/* Roads & Creek Schematic */}
+      <div
+        className="pointer-events-none absolute bg-[#27303C]/80"
+        style={{
+          left: `${roadNS.leftPct}%`,
+          top: `${roadNS.topPct}%`,
+          width: `${Math.max(4, 9.5 * roadNS.diameterFactor * 0.5)}%`,
+          height: `${130 * roadNS.diameterFactor * 0.5}%`,
+          transform: "translate(-50%, -50%)",
+        }}
+      />
+      <div
+        className="pointer-events-none absolute bg-[#1E3A4C]/70"
+        style={{
+          left: `${bridgeProj.leftPct}%`,
+          top: `${bridgeProj.topPct}%`,
+          width: `${160 * bridgeProj.diameterFactor * 0.5}%`,
+          height: `${Math.max(3, 7 * bridgeProj.diameterFactor * 0.5)}%`,
+          transform: "translate(-50%, -50%)",
+        }}
+      />
+
+      {/* Shrinking Blue Safe Zone Circle */}
+      {hud.zoneShrinking !== false && (
+        <div
+          aria-label="Shrinking Safe Zone"
+          className="pointer-events-none absolute rounded-full border-2 border-[#38BDF8]/80"
+          style={{
+            left: `${centerProj.leftPct}%`,
+            top: `${centerProj.topPct}%`,
+            width: `${(hud.zoneRadius || 78) * centerProj.diameterFactor}%`,
+            height: `${(hud.zoneRadius || 78) * centerProj.diameterFactor}%`,
+            transform: "translate(-50%, -50%)",
+          }}
+        />
+      )}
+
+      {/* Active Ground & Crate Loots */}
+      {(hud.lootItems || []).map((item) => {
+        const pt = projectMapCoords(item.x, item.z, playerPos, zoom);
+        const color =
+          item.kind === "weapon" ? "bg-[#F59E0B]" : item.kind === "ammo" ? "bg-[#38BDF8]" : "bg-[#22C55E]";
+        return (
+          <span
+            key={item.id}
+            title={item.label}
+            className={`absolute h-1.5 w-1.5 ${color}`}
+            style={{
+              left: `${pt.leftPct}%`,
+              top: `${pt.topPct}%`,
+              transform: "translate(-50%, -50%)",
+            }}
+          />
+        );
+      })}
+
+      {/* Golden Treasure Chest Marker */}
+      <span
+        aria-label="Treasure Location"
+        title={treasure.unlocked ? "Golden Treasure (UNLOCKED)" : "Golden Treasure (Locked — Kill Opponents)"}
+        className={`absolute h-3 w-3 rotate-45 border ${
+          treasure.unlocked
+            ? "border-white bg-[#FACC15] shadow-[0_0_8px_#FACC15]"
+            : "border-[#FBBF24] bg-[#92400E]"
+        }`}
+        style={{
+          left: `${treasureProj.leftPct}%`,
+          top: `${treasureProj.topPct}%`,
+          transform: "translate(-50%, -50%) rotate(45deg)",
+        }}
+      />
+
+      {/* Alive Hostile Opponents */}
+      {(hud.enemies || []).map(
+        (en) =>
+          en.alive && (() => {
+            const ep = projectMapCoords(en.x, en.z, playerPos, zoom);
+            return (
+              <span
+                key={en.id}
+                className="absolute h-2 w-2 rounded-full bg-[#EF4444]"
+                style={{
+                  left: `${ep.leftPct}%`,
+                  top: `${ep.topPct}%`,
+                  transform: "translate(-50%, -50%)",
+                }}
+              />
+            );
+          })(),
+      )}
+
+      {/* Player Operator Position */}
+      <span
+        aria-label="Player Marker"
+        className="absolute h-2.5 w-2.5 rounded-full border border-white bg-[#4ADE80]"
+        style={{
+          left: `${playerProj.leftPct}%`,
+          top: `${playerProj.topPct}%`,
+          transform: "translate(-50%, -50%)",
+        }}
+      />
+    </div>
+  );
+}
+
 export function GameHud3D({
   mode,
   loadout,
@@ -28,12 +150,19 @@ export function GameHud3D({
   paused,
   onTogglePause,
   onToggleInventory,
+  onToggleMap,
+  onZoomMap,
+  onSetMapZoom,
   onTriggerNearestTask,
+  onInteractOrClaim,
   onMeleeAction,
   onFireAction,
+  onReloadAction,
   onSelectWeapon,
   onExitMatch,
   showInventory,
+  showFullMap = false,
+  mapZoom = 1,
 }) {
   const [showInMatchSettings, setShowInMatchSettings] = useState(false);
   const weapon = weaponById(hud.activeWeaponId || loadout.primaryWeaponId);
@@ -49,10 +178,15 @@ export function GameHud3D({
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4">
       {/* Top Row: Objective, Compass + Timer, Mini-Map Radar */}
       <div className="flex items-start justify-between gap-4">
-        {/* Top Left: Objective & Match State */}
+        {/* Top Left: Objective, Treasure Status & Match State */}
         <div className="tactical-panel max-w-xs px-3.5 py-2.5 text-xs">
-          <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#D99B26]">
-            <Target className="h-3.5 w-3.5" /> Objective
+          <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#D99B26]">
+            <span className="flex items-center gap-1.5"><Target className="h-3.5 w-3.5" /> Objective</span>
+            <span className={hud.treasure?.unlocked ? "text-[#4ADE80]" : "text-[#FBBF24]"}>
+              {hud.treasure?.unlocked
+                ? "TREASURE UNLOCKED"
+                : `KEY: ${hud.kills}/${hud.treasure?.requiredKills ?? 3}`}
+            </span>
           </div>
           <p className="mt-1 font-medium text-white">{objectiveText}</p>
           {settings.showFps && (
@@ -60,7 +194,7 @@ export function GameHud3D({
           )}
         </div>
 
-        {/* Top Center: Compass & Timer */}
+        {/* Top Center: Compass, Zone Shrink & Timer */}
         <div className="flex flex-col items-center gap-1.5">
           <div className="tactical-panel flex items-center gap-4 px-4 py-1.5 font-mono text-xs">
             <span className="flex items-center gap-1 text-[#D99B26]">
@@ -68,56 +202,55 @@ export function GameHud3D({
             </span>
             <span className="text-white">{formatTimer(elapsedSec)}</span>
             <span className="text-[#CBD5E1]">KILLS: <strong>{hud.kills}</strong></span>
-            {mode === "battle-royale" && (
-              <span className="text-[#38BDF8]">ALIVE: <strong>{hud.aliveCount}</strong></span>
+            {mode !== "training-ground" && (
+              <span className="text-[#38BDF8]">ZONE: <strong>{hud.zoneRadius}m</strong></span>
             )}
           </div>
 
-          {challengeToast && (
-            <div className="border border-[#D99B26] bg-[#151B22]/95 px-3 py-1 font-mono text-xs text-[#FBBF24]">
-              {challengeToast}
+          {(hud.lootBanner || challengeToast) && (
+            <div
+              data-testid="loot-banner"
+              className="border border-[#D99B26] bg-[#151B22]/95 px-3 py-1 font-mono text-xs uppercase text-[#FBBF24]"
+            >
+              {hud.lootBanner || challengeToast}
             </div>
           )}
         </div>
 
-        {/* Top Right: Mini-Map & Pause */}
+        {/* Top Right: Zoomable Shrinking Mini-Map + Map Modal Trigger & Pause */}
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <div className="tactical-panel p-1.5">
-            <div className="relative h-28 w-28 overflow-hidden bg-[#0E1319]" aria-label="Tactical Mini-Map">
-              {mode === "battle-royale" && (
-                <div
-                  className="absolute rounded-full border border-[#38BDF8]/70"
-                  style={{
-                    left: "50%",
-                    top: "50%",
-                    width: `${(hud.zoneRadius / 85) * 100}%`,
-                    height: `${(hud.zoneRadius / 85) * 100}%`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                />
-              )}
-              {(hud.enemies || []).map(
-                (en) =>
-                  en.alive && (
-                    <span
-                      key={en.id}
-                      className="absolute h-1.5 w-1.5 rounded-full bg-[#EF4444]"
-                      style={{
-                        left: `${((en.x + 85) / 170) * 100}%`,
-                        top: `${((en.z + 85) / 170) * 100}%`,
-                        transform: "translate(-50%, -50%)",
-                      }}
-                    />
-                  ),
-              )}
-              <span
-                className="absolute h-2.5 w-2.5 rounded-full border border-white bg-[#4ADE80]"
-                style={{
-                  left: `${(((hud.playerPos?.x || 0) + 85) / 170) * 100}%`,
-                  top: `${(((hud.playerPos?.z || 0) + 85) / 170) * 100}%`,
-                  transform: "translate(-50%, -50%)",
-                }}
-              />
+            <div className="relative h-32 w-32" aria-label="Tactical Mini-Map">
+              <TacticalRadarSurface hud={hud} zoom={mapZoom} interactive onClick={onToggleMap} />
+              <span className="pointer-events-none absolute left-1 top-1 bg-black/70 px-1 font-mono text-[9px] text-[#CBD5E1]">
+                {mapZoom.toFixed(1)}x
+              </span>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-1">
+              <button
+                type="button"
+                aria-label="Zoom Out Map"
+                onClick={() => onZoomMap?.(-0.5)}
+                className="border border-[#2B3440] bg-[#141920] px-1.5 py-0.5 font-mono text-[10px] text-[#CBD5E1] hover:border-[#64748B]"
+              >
+                -
+              </button>
+              <button
+                type="button"
+                aria-label="Open Full Map"
+                onClick={onToggleMap}
+                className="flex flex-1 items-center justify-center gap-1 border border-[#38BDF8]/60 bg-[#13202E] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#7DD3FC] hover:bg-[#192D40]"
+              >
+                <MapIcon className="h-3 w-3" /> [M] Map
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom In Map"
+                onClick={() => onZoomMap?.(0.5)}
+                className="border border-[#2B3440] bg-[#141920] px-1.5 py-0.5 font-mono text-[10px] text-[#CBD5E1] hover:border-[#64748B]"
+              >
+                +
+              </button>
             </div>
           </div>
 
@@ -150,7 +283,31 @@ export function GameHud3D({
             {hud.meleeAction.hit ? ` -${hud.meleeAction.damage} HP${hud.meleeAction.ko ? " · KO!" : ""}` : " STRIKE"}
           </div>
         )}
-        {hud.nearestTask && !paused && (
+        {hud.nearTreasure && !paused && (
+          <button
+            type="button"
+            onClick={onInteractOrClaim}
+            className={`pointer-events-auto mt-6 border px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-white ${
+              hud.treasure?.unlocked
+                ? "border-[#FACC15] bg-[#3B2A06]/95 text-[#FEF08A] hover:bg-[#523A08]"
+                : "border-[#EF4444] bg-[#241214]/95 text-[#FCA5A5]"
+            }`}
+          >
+            {hud.treasure?.unlocked
+              ? "[E] Claim Golden Treasure!"
+              : `Treasure Locked — Defeat ${Math.max(0, (hud.treasure?.requiredKills ?? 3) - hud.kills)} More Opponent(s)`}
+          </button>
+        )}
+        {!hud.nearTreasure && hud.nearestWeaponLoot && !paused && (
+          <button
+            type="button"
+            onClick={onInteractOrClaim}
+            className="pointer-events-auto mt-6 border border-[#F59E0B] bg-[#1F170A]/95 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-[#FDE68A] hover:bg-[#332610]"
+          >
+            [E] Equip &amp; Replace Gun: {hud.nearestWeaponLoot.label}
+          </button>
+        )}
+        {!hud.nearTreasure && !hud.nearestWeaponLoot && hud.nearestTask && !paused && (
           <button
             type="button"
             onClick={onTriggerNearestTask}
@@ -239,10 +396,75 @@ export function GameHud3D({
             >
               [K] Kick
             </button>
+            <button
+              type="button"
+              onClick={() => onReloadAction?.()}
+              className="border border-[#4ADE80]/60 bg-[#122019] px-2 py-0.5 font-mono text-[10px] uppercase text-[#86EFAC] hover:bg-[#193024]"
+            >
+              [R] Reload
+            </button>
           </div>
-          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB / F Shoot · RMB Aim · 1-3 / Q Weapon · P Punch · K Kick · R Reload</div>
+          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB / F Shoot · 1-3 / Q Gun · R Refill · E Loot / Treasure · M Map</div>
         </div>
       </div>
+
+      {/* Accessible Interactive Zoomable Tactical Sector Map Modal ([M] Key) */}
+      {showFullMap && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tactical Sector Map"
+        >
+          <div className="tactical-panel flex w-full max-w-2xl flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C3542] bg-[#10141A] px-4 py-3">
+              <div>
+                <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
+                  Sector Zero Tactical Map
+                </h2>
+                <p className="font-mono text-xs text-[#38BDF8]">
+                  Shrinking Zone: {hud.zoneRadius}m · Zoom: {mapZoom.toFixed(1)}x · Kills: {hud.kills}/{hud.treasure?.requiredKills ?? 3}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => onZoomMap?.(-0.5)} aria-label="Full Map Zoom Out">
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </Button>
+                <input
+                  type="range"
+                  min="1"
+                  max="4"
+                  step="0.5"
+                  aria-label="Map Zoom Level"
+                  value={mapZoom}
+                  onChange={(e) => onSetMapZoom?.(Number(e.target.value))}
+                  className="w-24"
+                />
+                <Button size="sm" variant="outline" onClick={() => onZoomMap?.(0.5)} aria-label="Full Map Zoom In">
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </Button>
+                <Button size="sm" variant="ghost" onClick={onToggleMap} aria-label="Close Tactical Map">
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative h-96 w-full border-b border-[#2C3542]">
+              <TacticalRadarSurface hud={hud} zoom={mapZoom} />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#10141A] px-4 py-2.5 font-mono text-[11px] text-[#CBD5E1]">
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#4ADE80]" /> You</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#EF4444]" /> Opponent</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[#F59E0B]" /> Gun Loot</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[#38BDF8]" /> Ammo/Mag</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[#22C55E]" /> Medkit</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rotate-45 bg-[#FACC15]" /> Treasure</span>
+              <span className="text-[#38BDF8]">Blue Ring = Shrinking Zone</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick In-Game Inventory Drawer */}
       {showInventory && (

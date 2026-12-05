@@ -82,6 +82,82 @@ export function evaluateMeleeStrike({
   };
 }
 
+export const TREASURE_CONFIG = {
+  x: 0,
+  y: 0.45,
+  z: -26,
+  claimRadius: 3.6,
+  requiredKillsForMode(mode) {
+    return mode === "training-ground" ? 1 : 3;
+  },
+};
+
+export function createInitialWorldLoot() {
+  return [
+    // Replaceable Weapon Crates across Sector Zero
+    { id: "loot-ak74m", kind: "weapon", weaponId: "weapon-ak74m", label: "AK-74M Heavy Rifle", x: -4.5, y: 0.35, z: 8, active: true },
+    { id: "loot-vector", kind: "weapon", weaponId: "weapon-vector", label: "Vector Tactical SMG", x: 9.5, y: 0.35, z: 24, active: true },
+    { id: "loot-m24", kind: "weapon", weaponId: "weapon-m24", label: "M24 Marksman Rifle", x: -16, y: 0.35, z: -2, active: true },
+    { id: "loot-m870", kind: "weapon", weaponId: "weapon-m870", label: "M870 Tactical Shotgun", x: 15, y: 0.35, z: -12, active: true },
+    // Mag & Bullet Refill Boxes
+    { id: "loot-ammo-1", kind: "ammo", ammoBonus: 60, label: "Ammo & Mag Refill", x: 4, y: 0.3, z: 16, active: true },
+    { id: "loot-ammo-2", kind: "ammo", ammoBonus: 60, label: "Ammo & Mag Refill", x: -10, y: 0.3, z: 12, active: true },
+    { id: "loot-ammo-3", kind: "ammo", ammoBonus: 60, label: "Ammo & Mag Refill", x: -4.5, y: 0.3, z: 40, active: true },
+    { id: "loot-ammo-4", kind: "ammo", ammoBonus: 60, label: "Ammo & Mag Refill", x: 12, y: 0.3, z: -20, active: true },
+    // Field Medkit & Shield Restores
+    { id: "loot-med-1", kind: "medkit", hpBonus: 40, shieldBonus: 35, label: "Medkit & Shield Pack", x: -5, y: 0.3, z: 24, active: true },
+    { id: "loot-med-2", kind: "medkit", hpBonus: 40, shieldBonus: 35, label: "Medkit & Shield Pack", x: 6, y: 0.3, z: -16, active: true },
+  ];
+}
+
+export function createEnemyDropLoot(enemy, stamp = Date.now()) {
+  const wId = enemy?.weaponId || "weapon-mk18";
+  const labelMap = {
+    "weapon-mk18": "MK-18 Assault Carbine",
+    "weapon-ak74m": "AK-74M Heavy Rifle",
+    "weapon-m870": "M870 Tactical Shotgun",
+    "weapon-vector": "Vector Tactical SMG",
+    "weapon-m24": "M24 Marksman Rifle",
+    "weapon-p226": "P226 Sidearm",
+  };
+  return [
+    {
+      id: `drop-w-${enemy.id}-${stamp}`,
+      kind: "weapon",
+      weaponId: wId,
+      label: labelMap[wId] || "Dropped Firearm",
+      x: enemy.x - 0.65,
+      y: 0.35,
+      z: enemy.z + 0.35,
+      active: true,
+    },
+    {
+      id: `drop-a-${enemy.id}-${stamp}`,
+      kind: "ammo",
+      ammoBonus: 45,
+      label: "Dropped Mags & Bullets",
+      x: enemy.x + 0.65,
+      y: 0.3,
+      z: enemy.z - 0.35,
+      active: true,
+    },
+  ];
+}
+
+/**
+ * Computes world-to-viewport percentage coordinates centered on the player when zoomed > 1x.
+ */
+export function projectMapCoords(worldX, worldZ, playerPos, zoom = 1) {
+  const halfSpan = 85 / Math.max(1, zoom);
+  const cx = zoom > 1.05 ? (playerPos?.x || 0) : 0;
+  const cz = zoom > 1.05 ? (playerPos?.z || 0) : 0;
+  return {
+    leftPct: ((worldX - cx + halfSpan) / (halfSpan * 2)) * 100,
+    topPct: ((worldZ - cz + halfSpan) / (halfSpan * 2)) * 100,
+    diameterFactor: 100 / halfSpan,
+  };
+}
+
 /**
  * Evaluates a firearm shot (supporting single rounds and multi-pellet shotguns)
  * against alive enemies along camera-aligned yaw/pitch vectors.

@@ -81,6 +81,15 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByRole("button", { name: /\[F\] Shoot/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[P\] Punch/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[K\] Kick/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /\[R\] Reload/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Open Full Map/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Open Full Map/i }));
+    expect(await screen.findByRole("dialog", { name: /Tactical Sector Map/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Full Map Zoom In/i }));
+    expect(screen.getByText(/Zoom: 1\.5x/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Close Tactical Map/i }));
+    expect(screen.queryByRole("dialog", { name: /Tactical Sector Map/i })).not.toBeInTheDocument();
     expect(screen.getByText(/HEALTH/i)).toBeInTheDocument();
     expect(screen.getByText(/SHIELD/i)).toBeInTheDocument();
 

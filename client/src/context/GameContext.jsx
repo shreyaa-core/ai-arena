@@ -40,6 +40,7 @@ const DEFAULT_SETTINGS = {
     switchWeapon: "KeyQ",
     punch: "KeyP",
     kick: "KeyK",
+    map: "KeyM",
     inventory: "Tab",
   },
 };

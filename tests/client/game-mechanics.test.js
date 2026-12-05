@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { evaluateMeleeStrike, evaluateWeaponShot, MELEE_MOVES } from "../../client/src/game3d/combatUtils.js";
+import {
+  createEnemyDropLoot,
+  createInitialWorldLoot,
+  evaluateMeleeStrike,
+  evaluateWeaponShot,
+  MELEE_MOVES,
+  projectMapCoords,
+  TREASURE_CONFIG,
+} from "../../client/src/game3d/combatUtils.js";
 import {
   ARMOR_CATALOG,
   CHARACTER_ARCHETYPES,
@@ -114,5 +122,23 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
     expect(shotRes.tracers).toHaveLength(5);
     expect(shotRes.hits[0]?.enemy.id).toBe("e1");
     expect(shotRes.hits[0]?.totalDamage).toBeGreaterThanOrEqual(shotgun.damage);
+  });
+
+  it("spawns loot crates & opponent drops, sets treasure unlock kills, and projects zoomed map coords", () => {
+    const worldLoot = createInitialWorldLoot();
+    expect(worldLoot.some((l) => l.kind === "weapon")).toBe(true);
+    expect(worldLoot.some((l) => l.kind === "ammo")).toBe(true);
+    expect(worldLoot.some((l) => l.kind === "medkit")).toBe(true);
+
+    const drops = createEnemyDropLoot({ id: "e-1", x: 10, z: -5, weaponId: "weapon-ak74m" }, 100);
+    expect(drops.map((d) => d.kind)).toEqual(["weapon", "ammo"]);
+    expect(drops[0].weaponId).toBe("weapon-ak74m");
+
+    expect(TREASURE_CONFIG.requiredKillsForMode("solo-survival")).toBe(3);
+    expect(TREASURE_CONFIG.requiredKillsForMode("training-ground")).toBe(1);
+
+    const zoomed = projectMapCoords(10, 20, { x: 10, z: 20 }, 2);
+    expect(zoomed.leftPct).toBeCloseTo(50);
+    expect(zoomed.topPct).toBeCloseTo(50);
   });
 });

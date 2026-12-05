@@ -275,7 +275,9 @@ export function SettingsPanel({
           <span>Reload: R</span>
           <span>Shoot: LMB / F</span>
           <span>Aim Sight: RMB</span>
-          <span>Change Weapon: 1 / 2 / 3 / Q / Wheel</span>
+          <span>Change / Replace Gun: 1-3 / Q / E</span>
+          <span>Reload Mag: R</span>
+          <span>Tactical Map &amp; Zoom: M / [ / ]</span>
           <span>Punch (CQC): P</span>
           <span>Kick (Heavy): K</span>
           <span>Inventory: Tab · Pause: Esc</span>

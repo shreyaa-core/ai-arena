@@ -5,9 +5,16 @@ import { CapsuleCollider, Physics, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import { armorById, buildMatchArsenal, outfitById, weaponById } from "../data/armory.js";
 import { getSocket } from "../services/socketService.js";
-import { playClick, playFootstep, playGunshot, playHitmarker, playKick, playPunch, playReload } from "../utils/audio3d.js";
+import { playClick, playFootstep, playGunshot, playHitmarker, playKick, playPunch, playReload, playRewardSound } from "../utils/audio3d.js";
 import { CharacterModel } from "./CharacterModel.jsx";
-import { evaluateMeleeStrike, evaluateWeaponShot, MELEE_MOVES } from "./combatUtils.js";
+import {
+  createEnemyDropLoot,
+  createInitialWorldLoot,
+  evaluateMeleeStrike,
+  evaluateWeaponShot,
+  MELEE_MOVES,
+  TREASURE_CONFIG,
+} from "./combatUtils.js";
 import { WORLD_TASKS, WorldEnvironment } from "./WorldEnvironment.jsx";
 
 function createInitialEnemies(mode) {
@@ -149,10 +156,7 @@ function ArenaSimulation({
   const [playerAnim, setPlayerAnim] = useState("idle");
   const [playerShootingVisual, setPlayerShootingVisual] = useState(false);
 
-  const arsenalIds = useMemo(
-    () => buildMatchArsenal(loadout, unlockedItemIds),
-    [loadout, unlockedItemIds],
-  );
+  const [arsenalIds, setArsenalIds] = useState(() => buildMatchArsenal(loadout, unlockedItemIds));
   const [activeSlotIdx, setActiveSlotIdx] = useState(0);
   activeSlotRef.current = activeSlotIdx;
   arsenalIdsRef.current = arsenalIds;
@@ -200,8 +204,12 @@ function ArenaSimulation({
 
   const enemiesRef = useRef(createInitialEnemies(mode));
   const [enemyRenderList, setEnemyRenderList] = useState(() => enemiesRef.current);
+  const lootRef = useRef(createInitialWorldLoot());
+  const [lootRenderList, setLootRenderList] = useState(() => lootRef.current);
   const [tracers, setTracers] = useState([]);
   const [zoneRadiusRender, setZoneRadiusRender] = useState(78);
+  const treasureKillsRequired = TREASURE_CONFIG.requiredKillsForMode(mode);
+  const [treasureUnlockedVisual, setTreasureUnlockedVisual] = useState(false);
 
   // Sync in-match equipment refill actions from unlocked tasks cleanly
   useEffect(() => {
@@ -232,7 +240,9 @@ function ArenaSimulation({
       punch: () => triggerMeleeRef.current?.("punch"),
       kick: () => triggerMeleeRef.current?.("kick"),
       fireShot: () => fireSingleShotRef.current?.(),
+      reloadMag: () => reloadRef.current?.(),
       switchWeapon: (slotIdx) => switchWeaponRef.current?.(slotIdx),
+      interactOrClaim: () => interactRef.current?.(),
     };
   }, [combatActionsRef, weapon]);
 
@@ -406,6 +416,11 @@ function ArenaSimulation({
             if (ammoByWeaponRef.current[gs.activeWeaponId]) {
               ammoByWeaponRef.current[gs.activeWeaponId].reserve = gs.reserve;
             }
+            spawnDropForKilledEnemy(struckEnemy, now);
+            if (gs.kills === treasureKillsRequired) {
+              setTreasureUnlockedVisual(true);
+              gs.lastLootBanner = { text: "TREASURE UNLOCKED! CLAIM AT NORTH PLAZA [E]", at: now };
+            }
           }
         }
         playHitmarker();
@@ -447,6 +462,78 @@ function ArenaSimulation({
     fireCurrentWeapon(rigidRef.current.translation(), Boolean(keysRef.current[settings.keybindings?.crouch || "KeyC"]));
   };
 
+  function spawnDropForKilledEnemy(en, now) {
+    const drops = createEnemyDropLoot(en, now);
+    lootRef.current = [...lootRef.current, ...drops];
+    setLootRenderList([...lootRef.current]);
+  }
+
+  function applyAmmoAndMagRefill(bonusAmount = 60, customLabel = null) {
+    const gs = gameStateRef.current;
+    const def = weaponById(gs.activeWeaponId);
+    gs.mag = def.magSize;
+    gs.reserve = Math.min(def.reserveMax + 120, gs.reserve + bonusAmount);
+    ammoByWeaponRef.current[gs.activeWeaponId] = { mag: gs.mag, reserve: gs.reserve };
+    for (const id of arsenalIdsRef.current) {
+      if (id === gs.activeWeaponId) continue;
+      const otherDef = weaponById(id);
+      const cur = ammoByWeaponRef.current[id] || { mag: otherDef.magSize, reserve: otherDef.reserveMax };
+      ammoByWeaponRef.current[id] = {
+        mag: cur.mag,
+        reserve: Math.min(otherDef.reserveMax + 60, cur.reserve + Math.round(bonusAmount * 0.5)),
+      };
+    }
+    gs.lastLootBanner = {
+      text: customLabel || `MAGS & BULLETS REFILLED (+${bonusAmount})`,
+      at: performance.now(),
+    };
+    playRewardSound();
+    gs.hudTimer = 0;
+  }
+
+  function replaceActiveWeapon(newWeaponId) {
+    const gs = gameStateRef.current;
+    const def = weaponById(newWeaponId);
+    const curSlots = [...arsenalIdsRef.current];
+    const existingIdx = curSlots.indexOf(newWeaponId);
+
+    if (existingIdx >= 0) {
+      ammoByWeaponRef.current[gs.activeWeaponId] = { mag: gs.mag, reserve: gs.reserve };
+      ammoByWeaponRef.current[newWeaponId] = { mag: def.magSize, reserve: def.reserveMax + 30 };
+      gs.activeWeaponId = newWeaponId;
+      gs.mag = def.magSize;
+      gs.reserve = def.reserveMax + 30;
+      setActiveSlotIdx(existingIdx);
+      gs.lastLootBanner = { text: `${def.name.toUpperCase()} REFITTED (FULL AMMO)`, at: performance.now() };
+    } else {
+      const replaceIdx = activeSlotRef.current;
+      curSlots[replaceIdx] = newWeaponId;
+      ammoByWeaponRef.current[newWeaponId] = { mag: def.magSize, reserve: def.reserveMax + 30 };
+      gs.activeWeaponId = newWeaponId;
+      gs.mag = def.magSize;
+      gs.reserve = def.reserveMax + 30;
+      setArsenalIds(curSlots);
+      gs.lastLootBanner = { text: `WEAPON REPLACED: ${def.name.toUpperCase()}`, at: performance.now() };
+    }
+    gs.reloadingUntil = 0;
+    playReload();
+    gs.hudTimer = 0;
+  }
+
+  function findNearestWeaponLoot(pos) {
+    let best = null;
+    let bestDist = 2.9;
+    for (const item of lootRef.current) {
+      if (!item.active || item.kind !== "weapon") continue;
+      const d = Math.hypot(pos.x - item.x, pos.z - item.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = item;
+      }
+    }
+    return best;
+  }
+
   reloadRef.current = () => {
     const gs = gameStateRef.current;
     if (gs.mag < weapon.magSize && gs.reserve > 0 && performance.now() > gs.reloadingUntil) {
@@ -467,7 +554,39 @@ function ArenaSimulation({
   };
   interactRef.current = () => {
     if (!rigidRef.current) return;
-    const nearest = findNearestTask(rigidRef.current.translation());
+    const p = rigidRef.current.translation();
+    const gs = gameStateRef.current;
+    const distTreasure = Math.hypot(p.x - TREASURE_CONFIG.x, p.z - TREASURE_CONFIG.z);
+    if (distTreasure <= TREASURE_CONFIG.claimRadius) {
+      if (gs.kills >= treasureKillsRequired && !gs.ended) {
+        gs.ended = true;
+        playRewardSound();
+        onMatchEnd({
+          won: true,
+          reason: `Golden Treasure Claimed after defeating ${gs.kills} opponent(s)!`,
+          kills: gs.kills,
+          hp: gs.hp,
+        });
+      } else {
+        const rem = Math.max(0, treasureKillsRequired - gs.kills);
+        gs.lastLootBanner = {
+          text: `TREASURE LOCKED · KILL ${rem} MORE OPPONENT${rem === 1 ? "" : "S"}`,
+          at: performance.now(),
+        };
+        gs.hudTimer = 0;
+      }
+      return;
+    }
+
+    const nearLoot = findNearestWeaponLoot(p);
+    if (nearLoot) {
+      nearLoot.active = false;
+      setLootRenderList([...lootRef.current]);
+      replaceActiveWeapon(nearLoot.weaponId);
+      return;
+    }
+
+    const nearest = findNearestTask(p);
     if (nearest) {
       if (document.pointerLockElement) document.exitPointerLock?.();
       onRequestTaskChallenge(nearest);
@@ -524,6 +643,14 @@ function ArenaSimulation({
         en.alive = false;
         gs.kills += 1;
         gs.reserve += 12;
+        if (ammoByWeaponRef.current[gs.activeWeaponId]) {
+          ammoByWeaponRef.current[gs.activeWeaponId].reserve = gs.reserve;
+        }
+        spawnDropForKilledEnemy(en, now);
+        if (gs.kills === treasureKillsRequired) {
+          setTreasureUnlockedVisual(true);
+          gs.lastLootBanner = { text: "TREASURE UNLOCKED! CLAIM AT NORTH PLAZA [E]", at: now };
+        }
       }
       gs.lastMeleeEvent = {
         id: now,
@@ -697,19 +824,39 @@ function ArenaSimulation({
       setTracers((prev) => prev.filter((tr) => now - tr.born < 110));
     }
 
-    // 3. Battle Royale Zone Shrink
-    if (mode === "battle-royale") {
-      gs.zoneRadius = Math.max(16, gs.zoneRadius - 0.55 * dt);
+    // 3. Shrinking Containment Zone Perimeter (all combat modes outside Training Ground)
+    if (mode !== "training-ground") {
+      gs.zoneRadius = Math.max(16, gs.zoneRadius - 0.38 * dt);
       const radial = Math.hypot(pos.x, pos.z);
       if (radial > gs.zoneRadius && now > gs.nextZoneTick) {
         gs.nextZoneTick = now + 1000;
-        gs.hp = Math.max(0, gs.hp - 5);
+        gs.hp = Math.max(0, gs.hp - 4);
         if (gs.hp <= 0 && !gs.ended) {
           gs.ended = true;
-          onMatchEnd({ won: false, reason: "Eliminated by containment zone", kills: gs.kills, hp: 0 });
+          onMatchEnd({ won: false, reason: "Eliminated outside shrinking safe zone", kills: gs.kills, hp: 0 });
         }
       }
     }
+
+    // 3b. Auto-collect nearby Ammo Refills & Medkit Loots
+    let lootMutated = false;
+    for (const item of lootRef.current) {
+      if (!item.active || item.kind === "weapon") continue;
+      if (Math.hypot(pos.x - item.x, pos.z - item.z) < 1.9) {
+        item.active = false;
+        lootMutated = true;
+        if (item.kind === "ammo") {
+          applyAmmoAndMagRefill(item.ammoBonus || 60);
+        } else if (item.kind === "medkit") {
+          gs.hp = Math.min(gs.maxHp, gs.hp + (item.hpBonus || 35));
+          gs.shield = Math.min(gs.maxShield, gs.shield + (item.shieldBonus || 30));
+          gs.lastLootBanner = { text: `+${item.hpBonus || 35} HP · +${item.shieldBonus || 30} SHIELD`, at: now };
+          playRewardSound();
+          gs.hudTimer = 0;
+        }
+      }
+    }
+    if (lootMutated) setLootRenderList([...lootRef.current]);
 
     // 4. Enemy AI Navigation, Detection & Combat Loop
     let enemiesChanged = false;
@@ -807,7 +954,12 @@ function ArenaSimulation({
     if (now - gs.hudTimer > 100) {
       gs.hudTimer = now;
       const nearTask = findNearestTask(pos);
-      if (mode === "battle-royale") setZoneRadiusRender(Math.round(gs.zoneRadius));
+      const nearWeaponLoot = findNearestWeaponLoot(pos);
+      const distTreasure = Math.hypot(pos.x - TREASURE_CONFIG.x, pos.z - TREASURE_CONFIG.z);
+      const nearTreasure = distTreasure <= TREASURE_CONFIG.claimRadius;
+      const tUnlocked = gs.kills >= treasureKillsRequired;
+      if (tUnlocked && !treasureUnlockedVisual) setTreasureUnlockedVisual(true);
+      if (mode !== "training-ground") setZoneRadiusRender(Math.round(gs.zoneRadius));
       onHudUpdate({
         hp: gs.hp,
         maxHp: gs.maxHp,
@@ -821,8 +973,21 @@ function ArenaSimulation({
         playerPos: { x: pos.x, y: pos.y, z: pos.z },
         headingRad: yawRef.current,
         nearestTask: nearTask,
+        nearestWeaponLoot: nearWeaponLoot,
+        nearTreasure,
+        treasure: {
+          x: TREASURE_CONFIG.x,
+          z: TREASURE_CONFIG.z,
+          unlocked: tUnlocked,
+          kills: gs.kills,
+          requiredKills: treasureKillsRequired,
+        },
+        lootItems: lootRef.current
+          .filter((l) => l.active)
+          .map((l) => ({ id: l.id, kind: l.kind, x: l.x, z: l.z, label: l.label })),
         enemies: enemiesRef.current.map((e) => ({ id: e.id, x: e.x, z: e.z, alive: e.alive })),
         zoneRadius: Math.round(gs.zoneRadius),
+        zoneShrinking: mode !== "training-ground",
         measuredFps: gs.measuredFps,
         activeWeaponId: gs.activeWeaponId,
         activeSlot: activeSlotIdx,
@@ -831,6 +996,7 @@ function ArenaSimulation({
           const st = ammoByWeaponRef.current[id] || { mag: def.magSize, reserve: def.reserveMax };
           return { id, slot: idx + 1, name: def.name, kind: def.kind, mag: st.mag, reserve: st.reserve };
         }),
+        lootBanner: gs.lastLootBanner && now - gs.lastLootBanner.at < 2400 ? gs.lastLootBanner.text : null,
         meleeAction: gs.lastMeleeEvent && now - gs.lastMeleeEvent.at < 850 ? gs.lastMeleeEvent : null,
       });
     }
@@ -915,11 +1081,59 @@ function ArenaSimulation({
         <TracerBeam key={t.id} start={t.start} end={t.end} color={t.color} thick={t.thick || 0.025} />
       ))}
 
-      {/* Battle Royale Safe Zone Ring */}
-      {mode === "battle-royale" && (
+      {/* 3D Field Loots & Opponent Drops (Replaceable Guns, Mag Refills, Medkits) */}
+      {lootRenderList
+        .filter((l) => l.active)
+        .map((item) => {
+          const badgeColor =
+            item.kind === "weapon" ? "#F59E0B" : item.kind === "ammo" ? "#38BDF8" : "#22C55E";
+          return (
+            <group key={item.id} position={[item.x, item.y || 0.3, item.z]}>
+              <mesh castShadow>
+                <boxGeometry args={item.kind === "weapon" ? [0.72, 0.24, 0.34] : [0.46, 0.34, 0.42]} />
+                <meshStandardMaterial color={badgeColor} roughness={0.45} metalness={0.35} />
+              </mesh>
+              <mesh position={[0, 0.8, 0]}>
+                <cylinderGeometry args={[0.04, 0.04, 1.4, 8]} />
+                <meshBasicMaterial color={badgeColor} transparent opacity={0.45} />
+              </mesh>
+            </group>
+          );
+        })}
+
+      {/* Primary Match Target: Golden Treasure Chest (Unlocks After Defeating Opponents) */}
+      <group position={[TREASURE_CONFIG.x, 0, TREASURE_CONFIG.z]}>
+        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.45, 0.85, 0.95]} />
+          <meshStandardMaterial
+            color={treasureUnlockedVisual ? "#FBBF24" : "#78350F"}
+            metalness={0.75}
+            roughness={0.28}
+            emissive={treasureUnlockedVisual ? "#D97706" : "#451A03"}
+            emissiveIntensity={treasureUnlockedVisual ? 0.55 : 0.2}
+          />
+        </mesh>
+        <mesh position={[0, 0.92, 0]} castShadow>
+          <boxGeometry args={[1.5, 0.16, 1.0]} />
+          <meshStandardMaterial color="#D97706" metalness={0.85} roughness={0.25} />
+        </mesh>
+        {/* Beacon Pillar */}
+        <mesh position={[0, 7, 0]}>
+          <cylinderGeometry args={[0.22, 0.42, 14, 12, 1, true]} />
+          <meshBasicMaterial
+            color={treasureUnlockedVisual ? "#FACC15" : "#EF4444"}
+            transparent
+            opacity={treasureUnlockedVisual ? 0.35 : 0.16}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      </group>
+
+      {/* Shrinking Blue Containment Safe Zone Wall */}
+      {mode !== "training-ground" && (
         <mesh position={[0, 6, 0]}>
           <cylinderGeometry args={[zoneRadiusRender, zoneRadiusRender, 14, 48, 1, true]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.18} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#38BDF8" transparent opacity={0.2} side={THREE.DoubleSide} />
         </mesh>
       )}
 

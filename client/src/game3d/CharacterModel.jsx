@@ -203,25 +203,21 @@ export function CharacterModel({
       weaponMeshRef.current.quaternion.copy(wQuat);
     }
 
-    // Snap tactical vest & combat backpack smoothly to chest spine bone
+    // Snap tactical vest & contoured backpack cleanly to chest spine bone (preserving bone rotation!)
     if (packMeshRef.current && spineBone && groupRef.current) {
       const sPos = new THREE.Vector3();
+      const sQuat = new THREE.Quaternion();
       spineBone.getWorldPosition(sPos);
+      spineBone.getWorldQuaternion(sQuat);
       groupRef.current.worldToLocal(sPos);
       packMeshRef.current.position.copy(sPos);
-    }
-
-    // Snap ballistic helmet cleanly to head bone
-    if (helmetMeshRef.current && headBone && groupRef.current) {
-      const hPos = new THREE.Vector3();
-      headBone.getWorldPosition(hPos);
-      groupRef.current.worldToLocal(hPos);
-      helmetMeshRef.current.position.copy(hPos);
+      packMeshRef.current.quaternion.copy(sQuat);
     }
   });
 
   // Soldier.glb naturally faces -Z; Michelle/Xbot face +Z -> align all to +Z forward cleanly
   const modelFacingY = archetype === "male-operator" && !isHostile ? Math.PI : 0;
+  const packScale = archetype === "female-sentinel" ? 0.72 : 0.88;
 
   return (
     <group ref={groupRef} scale={scale}>
@@ -229,50 +225,51 @@ export function CharacterModel({
         <primitive object={clonedScene} />
       </group>
 
-      {/* Bone-attached Tactical Combat Backpack & Plate Carrier Vest (Reference Panels 1 & 3) */}
+      {/* Sleek Contoured Combat Backpack (fitted cleanly to back without chest protrusion) */}
       <group ref={packMeshRef}>
-        <mesh position={[0, 0.08, -0.18]} castShadow>
-          <boxGeometry args={[0.29, 0.36, 0.16]} />
-          <meshStandardMaterial color={isHostile ? "#3F2626" : "#4A5240"} roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 0.04, -0.27]} castShadow>
-          <boxGeometry args={[0.21, 0.2, 0.06]} />
-          <meshStandardMaterial color="#2D332B" roughness={0.8} />
-        </mesh>
-        <mesh position={[0.1, 0.36, -0.2]} castShadow>
-          <cylinderGeometry args={[0.008, 0.008, 0.26, 6]} />
-          <meshStandardMaterial color="#1A1E24" />
-        </mesh>
-        <mesh position={[0, 0.06, 0.12]} castShadow>
-          <boxGeometry args={[0.27, 0.25, 0.06]} />
-          <meshStandardMaterial color={isHostile ? "#452323" : outfitHex} roughness={0.8} />
-        </mesh>
-      </group>
-
-      {/* Ballistic Tactical Helmet Dome */}
-      {!isHostile && archetype === "female-sentinel" && (
-        <group ref={helmetMeshRef}>
-          <mesh position={[0, 0.11, -0.01]} castShadow>
-            <sphereGeometry args={[0.118, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
-            <meshStandardMaterial color="#2B323B" roughness={0.65} metalness={0.25} />
+        <group scale={packScale} position={[0, 0.04, -0.15]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.24, 0.34, 0.12]} />
+            <meshStandardMaterial color={isHostile ? "#3F2626" : "#3E4738"} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, -0.05, -0.07]} castShadow>
+            <boxGeometry args={[0.18, 0.16, 0.05]} />
+            <meshStandardMaterial color="#272D26" roughness={0.78} />
+          </mesh>
+          <mesh position={[0.09, 0.24, -0.04]} castShadow>
+            <cylinderGeometry args={[0.006, 0.006, 0.22, 6]} />
+            <meshStandardMaterial color="#181C22" />
           </mesh>
         </group>
-      )}
+      </group>
 
-      {/* Bone-attached 3D Tactical Firearm */}
+      {/* Contoured Tactical Firearm mounted cleanly along Right Hand */}
       <group ref={weaponMeshRef}>
-        <group position={[0, 0.02, 0.14]} rotation={[Math.PI / 2, 0, 0]}>
+        <group position={[0, 0.03, 0.1]} rotation={[Math.PI * 0.48, 0, 0]}>
+          {/* Receiver & Barrel */}
           <mesh castShadow>
-            <boxGeometry args={[0.055, 0.09, weapon.length]} />
-            <meshStandardMaterial color={weapon.color} metalness={0.65} roughness={0.35} />
+            <boxGeometry args={[0.042, 0.068, weapon.length * 0.78]} />
+            <meshStandardMaterial color="#222730" metalness={0.72} roughness={0.32} />
           </mesh>
-          <mesh position={[0, 0.04, -weapon.length * 0.25]} castShadow>
-            <boxGeometry args={[0.032, 0.04, weapon.length * 0.4]} />
-            <meshStandardMaterial color={accentHex} metalness={0.5} roughness={0.4} />
+          {/* Thin extended barrel */}
+          <mesh position={[0, 0.012, -weapon.length * 0.45]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.011, 0.013, weapon.length * 0.38, 8]} />
+            <meshStandardMaterial color="#161A20" metalness={0.8} roughness={0.28} />
           </mesh>
-          <mesh position={[0, -0.07, 0.05]} castShadow>
-            <boxGeometry args={[0.036, 0.11, 0.05]} />
-            <meshStandardMaterial color="#181C22" metalness={0.5} roughness={0.5} />
+          {/* Buttstock */}
+          <mesh position={[0, -0.01, weapon.length * 0.42]} castShadow>
+            <boxGeometry args={[0.034, 0.085, weapon.length * 0.22]} />
+            <meshStandardMaterial color={weapon.color} metalness={0.45} roughness={0.5} />
+          </mesh>
+          {/* Holographic Red-Dot Optic */}
+          <mesh position={[0, 0.048, -0.02]} castShadow>
+            <boxGeometry args={[0.026, 0.028, 0.08]} />
+            <meshStandardMaterial color={accentHex} metalness={0.6} roughness={0.35} />
+          </mesh>
+          {/* Curved Magazine */}
+          <mesh position={[0, -0.065, -0.04]} rotation={[0.2, 0, 0]} castShadow>
+            <boxGeometry args={[0.028, 0.095, 0.045]} />
+            <meshStandardMaterial color="#15181E" metalness={0.55} roughness={0.45} />
           </mesh>
         </group>
       </group>

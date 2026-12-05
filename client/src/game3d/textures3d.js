@@ -20,25 +20,24 @@ function makeCanvas(size = 256, drawFn) {
 export function getBrickTexture(repeatX = 4, repeatY = 2) {
   const key = `brick:${repeatX}:${repeatY}`;
   if (textureCache.has(key)) return textureCache.get(key);
-  const tex = makeCanvas(256, (c, s) => {
-    c.fillStyle = "#5E3B30";
+  const tex = makeCanvas(512, (c, s) => {
+    c.fillStyle = "#523B32";
     c.fillRect(0, 0, s, s);
-    const rows = 8;
-    const cols = 4;
+    const rows = 16;
+    const cols = 8;
     const bh = s / rows;
     const bw = s / cols;
     for (let r = 0; r < rows; r++) {
       const offset = (r % 2) * (bw * 0.5);
       for (let col = -1; col <= cols; col++) {
-        const shade = 115 + Math.floor(Math.random() * 34);
+        const shade = 112 + Math.floor(Math.random() * 38);
         c.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.54)}, ${Math.floor(shade * 0.42)})`;
         c.fillRect(col * bw + offset + 2, r * bh + 2, bw - 4, bh - 4);
       }
     }
-    // Weathered grime streaks
-    for (let i = 0; i < 65; i++) {
-      c.fillStyle = `rgba(25,18,14,${(Math.random() * 0.16).toFixed(2)})`;
-      c.fillRect(Math.random() * s, Math.random() * s, 14, 22);
+    for (let i = 0; i < 110; i++) {
+      c.fillStyle = `rgba(22,18,16,${(Math.random() * 0.14).toFixed(2)})`;
+      c.fillRect(Math.random() * s, Math.random() * s, 18, 28);
     }
   });
   if (tex) {

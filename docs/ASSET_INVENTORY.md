@@ -1,18 +1,27 @@
 # Asset Inventory & Licensing Information
 
-All visual, typography, and audio assets in **AI Arena** are custom procedural/vector assets or permissively licensed open-source packages. No proprietary PUBG, Free Fire, or commercial game assets are used.
+All external 3D models and audio/typography assets bundled in **AI Arena** are open-source and permissively licensed. No proprietary PUBG, Free Fire, or commercial game assets are copied.
 
-## 1. Custom 2D Tactical Art & Character Sprites
+## 1. Rigged 3D Human Characters (`client/public/assets/models/`)
 
-- **Full-Body 2D Tactical Operators (`client/src/game2d/OperatorSprite2D.jsx`):** Hand-authored procedural SVG full-body articulated human operators (`Kaelen Vance` Male Recon Operator, `Aria Sato` Female Field Sentinel) with customizable skin tone, hair styles, uniform camos, armor plate carriers, backpacks, helmets/headsets, and equipped firearms.
-- **2D Lobby Stage (`client/src/game2d/LobbyScene2D.jsx`):** Procedural daylight brick-compound alleyway backdrop with corrugated doors, watchtower, pine treeline, parked 4×4 vehicle, and dual squad character staging.
-- **2D Top-Down Tactical Battlefield (`client/src/game2d/ArenaWorld2D.jsx`, `worldData2d.js`):** HTML5 Canvas 2D renderer drawing articulated top-down human operators, patrol hostiles, brick buildings, creek & bridge, training compound, containment ring, laser aim, tracers, and particle sparks.
+| File | Role / Usage | Origin | License | Skeleton & Animations |
+|---|---|---|---|---|
+| `Soldier.glb` | Male Operator (`male-operator`) & tactical base clips | [Three.js Official GLTF Examples](https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Soldier.glb) | **MIT License** | Mixamo (`mixamorig:*`), clips: `Idle`, `Walk`, `Run`, `TPose` |
+| `Michelle.glb` | Female Sentinel (`female-sentinel`) | [Three.js Official GLTF Examples](https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Michelle.glb) | **MIT License** | Mixamo (`mixamorig:*`), clips: `SambaDance`, `TPose` + cross-bound Mixamo locomotion clips from `Soldier.glb` / `Xbot.glb` |
+| `Xbot.glb` | Hostile Outpost Squad Units & Shared Locomotion/Emote Library | [Three.js Official GLTF Examples](https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Xbot.glb) | **MIT License** | Mixamo (`mixamorig:*`), clips: `idle`, `walk`, `run`, `agree`, `headShake`, `sad_pose`, `sneak_pose` |
 
 ## 2. Fonts & UI Iconography
 
 - **Chakra Petch** & **Share Tech Mono** via `@fontsource/chakra-petch` and `@fontsource/share-tech-mono` (**SIL Open Font License 1.1**).
 - **Lucide Icons** via `lucide-react` (**ISC License**).
 
-## 3. Audio Synthesizer
+## 3. Procedural Sound Engine
 
-- **Web Audio API Synthesizer (`client/src/utils/audio3d.js`):** Real-time synthesized gunshots, footsteps, reload clicks, hitmarkers, AI clearance chimes, and victory/defeat cues. Zero external copyrighted audio files.
+- **Web Audio API Synthesizer (`client/src/utils/audio3d.js`):** Real-time synthesized gunshots, footsteps, reload latches, hitmarkers, AI clearance tones, and victory/defeat cues. No copyrighted audio files are bundled.
+
+## 4. Documented Temporary Procedural 3D Replacements (Section 22 Compliance)
+
+Dedicated photorealistic GLTF prop packs for urban ruins, heavy vehicles, and firearm models are not yet bundled in `client/public/assets/models/`. The following environment & equipment meshes currently use clean procedural Three.js PBR geometries with Rapier physics colliders (`WorldEnvironment.jsx`, `CharacterModel.jsx`) as clearly documented functional placeholders:
+
+- Primary/Secondary Tactical Firearms (`MK-18 Assault Carbine`, `Vector Tactical SMG`, `M24 Marksman Rifle`, `P226 Sidearm`) attached to `mixamorig:RightHand` bone socket.
+- Sector Zero Outpost architectural structures (concrete urban barracks, climbable ramp, restricted bunker & sliding blast door, creek bridge, industrial silos, sandbag barricades, supply crates, pine forest clusters).

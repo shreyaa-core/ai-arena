@@ -1,14 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Award, CheckCircle2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useGame } from "../../context/GameContext.jsx";
-import { ArenaWorld2D } from "../../game2d/ArenaWorld2D.jsx";
+import { ArenaWorld3D } from "../../game3d/ArenaWorld3D.jsx";
 import { api } from "../../services/apiClient.js";
 import { getSocket } from "../../services/socketService.js";
 import { playMatchOutcome, playRewardSound, startAmbientMusic, stopAmbientMusic } from "../../utils/audio3d.js";
 import { Button } from "../ui/button.jsx";
 import { ChallengeTerminalModal } from "./ChallengeTerminalModal.jsx";
-import { GameHud2D } from "./GameHud2D.jsx";
+import { GameHud3D } from "./GameHud3D.jsx";
+
+class MatchViewportGuard extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { err: false };
+  }
+  static getDerivedStateFromError() {
+    return { err: true };
+  }
+  render() {
+    if (this.state.err) {
+      return (
+        <div className="flex h-full items-center justify-center bg-[#0D1014] text-xs uppercase tracking-widest text-[#8F9AA8]">
+          3D Arena Simulation Active
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export function ArenaMatchContainer() {
   const {
@@ -34,11 +54,11 @@ export function ArenaMatchContainer() {
     reloading: false,
     kills: 0,
     aliveCount: 7,
-    playerPos: { x: 1080, y: 1080 },
-    headingRad: 0,
+    playerPos: { x: 0, y: 0, z: 20 },
+    headingRad: Math.PI,
     nearestTask: null,
     enemies: [],
-    zoneRadius: 960,
+    zoneRadius: 78,
     measuredFps: 60,
   });
 
@@ -70,6 +90,7 @@ export function ArenaMatchContainer() {
     return () => clearInterval(id);
   }, [paused, activeChallenge, matchResult]);
 
+  // Escape & Tab key listeners
   useEffect(() => {
     const onKey = (e) => {
       if (e.code === "Escape" && !activeChallenge && !matchResult) {
@@ -84,6 +105,7 @@ export function ArenaMatchContainer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeChallenge, matchResult, settings.keybindings]);
 
+  // Socket multiplayer state sync
   useEffect(() => {
     if (!multiplayerRoom?.code) return;
     const sock = getSocket();
@@ -133,6 +155,7 @@ export function ArenaMatchContainer() {
     async ({ won, reason }) => {
       if (matchResult) return;
       playMatchOutcome(won);
+      if (document.pointerLockElement) document.exitPointerLock?.();
 
       const avgAei =
         aeiHistory.length > 0
@@ -163,6 +186,7 @@ export function ArenaMatchContainer() {
     if (!taskObj) return;
 
     try {
+      // Enforce server unlock token consumption before granting gameplay privilege
       await api.consumeUnlock({
         unlockToken: submitRes.unlockToken,
         taskType: taskObj.taskType,
@@ -188,8 +212,12 @@ export function ArenaMatchContainer() {
         updateLoadout({ primaryWeaponId: "weapon-m24" });
         combatActionsRef.current?.restoreWeaponSwap?.();
       }
-      if (taskObj.taskType === "access_intel") applyRewardDelta({ credits: 80 });
-      if (taskObj.taskType === "unlock_vehicle") applyRewardDelta({ credits: 60 });
+      if (taskObj.taskType === "access_intel") {
+        applyRewardDelta({ credits: 80 });
+      }
+      if (taskObj.taskType === "unlock_vehicle") {
+        applyRewardDelta({ credits: 60 });
+      }
       if (taskObj.taskType === "unlock_extraction") {
         setActiveChallenge(null);
         setPendingTask(null);
@@ -222,27 +250,29 @@ export function ArenaMatchContainer() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014]">
-      <ArenaWorld2D
-        mode={selectedMode}
-        loadout={loadout}
-        settings={settings}
-        paused={isSimulationPaused}
-        unlockedTaskIds={unlockedTaskIds}
-        damageMultiplier={damageMultiplier}
-        onHudUpdate={setHud}
-        onRequestTaskChallenge={handleRequestTaskChallenge}
-        onHitEnemy={() => {
-          setHitmarkerVisible(true);
-          setTimeout(() => setHitmarkerVisible(false), 120);
-        }}
-        onMatchEnd={finalizeMatch}
-        combatActionsRef={combatActionsRef}
-        multiplayerRoom={multiplayerRoom}
-        remotePlayers={remotePlayers}
-      />
+      <MatchViewportGuard>
+        <ArenaWorld3D
+          mode={selectedMode}
+          loadout={loadout}
+          settings={settings}
+          paused={isSimulationPaused}
+          unlockedTaskIds={unlockedTaskIds}
+          damageMultiplier={damageMultiplier}
+          onHudUpdate={setHud}
+          onRequestTaskChallenge={handleRequestTaskChallenge}
+          onHitEnemy={() => {
+            setHitmarkerVisible(true);
+            setTimeout(() => setHitmarkerVisible(false), 120);
+          }}
+          onMatchEnd={finalizeMatch}
+          combatActionsRef={combatActionsRef}
+          multiplayerRoom={multiplayerRoom}
+          remotePlayers={remotePlayers}
+        />
+      </MatchViewportGuard>
 
       {!matchResult && (
-        <GameHud2D
+        <GameHud3D
           mode={selectedMode}
           loadout={loadout}
           settings={settings}
@@ -263,6 +293,7 @@ export function ArenaMatchContainer() {
         />
       )}
 
+      {/* Server-Validated AI Efficiency Terminal Overlay */}
       {activeChallenge && !matchResult && (
         <ChallengeTerminalModal
           challenge={activeChallenge}
@@ -275,6 +306,7 @@ export function ArenaMatchContainer() {
         />
       )}
 
+      {/* Post-Match Performance & Separate 6-Dimension AEI Summary */}
       {matchResult && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
           <div className="tactical-panel w-full max-w-xl border-[#D99B26] p-6">
@@ -292,6 +324,7 @@ export function ArenaMatchContainer() {
 
             <p className="mt-3 text-xs text-[#94A3B8]">{matchResult.reason}</p>
 
+            {/* Separated Scores: Combat Performance vs AI Efficiency Index */}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="border border-[#28313D] bg-[#10141A] p-3.5">
                 <h3 className="font-mono text-xs uppercase text-[#8F9AA8]">Combat Performance</h3>

@@ -124,9 +124,9 @@ export function CharacterModel({
           } else {
             // Normal Human (Ready Player Me) realistic tactical material tinting per body part
             if (/Outfit_Top/i.test(matName)) {
-              child.material.color?.lerp(new THREE.Color(outfitHex), 0.65);
+              child.material.color?.lerp(new THREE.Color(outfitHex), 0.88);
             } else if (/Headwear/i.test(matName)) {
-              child.material.color?.lerp(new THREE.Color("#262D36"), 0.7);
+              child.material.color?.lerp(new THREE.Color("#1E242B"), 0.85);
             } else if (/Skin/i.test(matName)) {
               child.material.color?.lerp(new THREE.Color(skinTone), 0.25);
             }
@@ -244,28 +244,32 @@ export function CharacterModel({
     const stepDt = Math.min(delta, 0.05);
     if (animState === "punch" || animState === "kick") {
       meleeClockRef.current += stepDt;
-      const dur = animState === "kick" ? 0.44 : 0.36;
+      const dur = animState === "kick" ? 0.6 : 0.5;
       const tNorm = Math.min(1, meleeClockRef.current / dur);
-      // Fast snap-out (0..0.22), solid full-extension hold (0.22..0.76), crisp retract (0.76..1.0)
+      // Fast snap-out (0..0.18), solid full-extension hold (0.18..0.8), crisp retract (0.8..1.0)
       const phase =
-        tNorm < 0.22 ? tNorm / 0.22 : tNorm < 0.76 ? 1.0 : Math.max(0, (1 - tNorm) / 0.24);
+        tNorm < 0.18 ? tNorm / 0.18 : tNorm < 0.8 ? 1.0 : Math.max(0, (1 - tNorm) / 0.2);
       if (groupRef.current) {
         groupRef.current.updateWorldMatrix(true, true);
         if (animState === "punch") {
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, 0.32 * phase);
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, -0.78 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisZ, -0.58 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -1.72 * phase);
-          applyCharSpaceBoneRotation(leftForeArmBone, groupRef.current, _axisX, -0.18 * phase);
+          // Left-arm sweeping hook/jab silhouetted cleanly from behind-shoulder camera
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, 0.34 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, -0.82 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisZ, -0.25 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -1.65 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisY, 0.45 * phase);
+          applyCharSpaceBoneRotation(leftForeArmBone, groupRef.current, _axisX, -0.22 * phase);
           applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.62 * phase);
         } else {
+          // High angled front-side roundhouse kick silhouetted clearly outside the right hip
           applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, -0.34 * phase);
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, 0.44 * phase);
-          applyCharSpaceBoneRotation(rightUpLegBone, groupRef.current, _axisX, -1.96 * phase);
-          applyCharSpaceBoneRotation(rightLegBone, groupRef.current, _axisX, 0.24 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisZ, -0.32 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -0.72 * phase);
-          applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.55 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisZ, 0.28 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, 0.48 * phase);
+          applyCharSpaceBoneRotation(rightUpLegBone, groupRef.current, _axisX, -1.82 * phase);
+          applyCharSpaceBoneRotation(rightUpLegBone, groupRef.current, _axisZ, -0.58 * phase);
+          applyCharSpaceBoneRotation(rightLegBone, groupRef.current, _axisX, 0.22 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -0.85 * phase);
+          applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.65 * phase);
         }
       }
     } else {

@@ -303,9 +303,11 @@ export function CharacterModel({
       } else if (animState === "reload") {
         applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.85 + Math.sin(t * 10) * 0.22);
       } else if (isAiming || isShooting) {
-        const recoil = isShooting ? Math.sin(t * 42) * 0.1 : 0;
+        const recoil = isShooting ? Math.sin(t * 46) * 0.14 : 0;
         applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, aimPitch * 0.35);
-        applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -1.05 - aimPitch * 0.35 + recoil);
+        applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -1.48 - aimPitch * 0.35 + recoil);
+        applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -1.05 - aimPitch * 0.25);
+        applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisZ, -0.35);
       }
       if (headBone && animState === "hit") {
         applyCharSpaceBoneRotation(headBone, groupRef.current, _axisZ, Math.sin(t * 28) * 0.24);
@@ -370,22 +372,69 @@ export function CharacterModel({
       {/* Contoured Tactical Firearm mounted cleanly along Right Hand */}
       <group ref={weaponMeshRef}>
         <group position={[0, 0.03, 0.1]} rotation={[Math.PI * 0.48, 0, 0]}>
+          {/* Receiver body */}
           <mesh castShadow>
-            <boxGeometry args={[0.042, 0.068, weapon.length * 0.78]} />
-            <meshStandardMaterial color="#222730" metalness={0.72} roughness={0.32} />
+            <boxGeometry
+              args={[
+                weapon.kind === "pistol" ? 0.032 : 0.044,
+                weapon.kind === "pistol" ? 0.048 : 0.072,
+                weapon.length * 0.78,
+              ]}
+            />
+            <meshStandardMaterial color={weapon.color || "#222730"} metalness={0.72} roughness={0.32} />
           </mesh>
+          {/* Extended barrel */}
           <mesh position={[0, 0.012, -weapon.length * 0.45]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.011, 0.013, weapon.length * 0.38, 8]} />
-            <meshStandardMaterial color="#161A20" metalness={0.8} roughness={0.28} />
+            <cylinderGeometry
+              args={[
+                weapon.kind === "shotgun" ? 0.015 : 0.011,
+                weapon.kind === "shotgun" ? 0.016 : 0.013,
+                weapon.length * 0.4,
+                8,
+              ]}
+            />
+            <meshStandardMaterial color="#161A20" metalness={0.82} roughness={0.26} />
           </mesh>
-          <mesh position={[0, -0.01, weapon.length * 0.42]} castShadow>
-            <boxGeometry args={[0.038, 0.095, 0.18]} />
-            <meshStandardMaterial color="#1A1E24" roughness={0.68} />
-          </mesh>
+          {/* Pump action tube for Shotgun */}
+          {weapon.kind === "shotgun" && (
+            <mesh position={[0, -0.02, -weapon.length * 0.32]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.018, 0.018, 0.24, 8]} />
+              <meshStandardMaterial color="#5C4028" roughness={0.75} />
+            </mesh>
+          )}
+          {/* Precision Sniper Scope for Marksman Rifle */}
+          {weapon.kind === "marksman" && (
+            <mesh position={[0, 0.062, -0.04]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.018, 0.02, 0.26, 10]} />
+              <meshStandardMaterial color="#11161C" metalness={0.8} roughness={0.25} />
+            </mesh>
+          )}
+          {/* Vertical foregrip for SMG */}
+          {weapon.kind === "smg" && (
+            <mesh position={[0, -0.06, -0.14]} castShadow>
+              <boxGeometry args={[0.024, 0.09, 0.028]} />
+              <meshStandardMaterial color="#181C22" roughness={0.68} />
+            </mesh>
+          )}
+          {/* Buttstock (omitted on compact sidearms) */}
+          {weapon.kind !== "pistol" && (
+            <mesh position={[0, -0.01, weapon.length * 0.42]} castShadow>
+              <boxGeometry args={[0.038, 0.095, 0.18]} />
+              <meshStandardMaterial color="#1A1E24" roughness={0.68} />
+            </mesh>
+          )}
+          {/* Grip / Magazine */}
           <mesh position={[0, -0.08, -0.05]} rotation={[0.16, 0, 0]} castShadow>
-            <boxGeometry args={[0.028, 0.12, 0.052]} />
+            <boxGeometry args={[0.028, weapon.kind === "smg" ? 0.16 : 0.12, 0.052]} />
             <meshStandardMaterial color={accentHex} roughness={0.62} />
           </mesh>
+          {/* Active Muzzle Flash burst while firing */}
+          {isShooting && (
+            <mesh position={[0, 0.014, -weapon.length * 0.68]}>
+              <sphereGeometry args={[0.065, 8, 8]} />
+              <meshBasicMaterial color="#FDE047" transparent opacity={0.92} />
+            </mesh>
+          )}
         </group>
       </group>
     </group>

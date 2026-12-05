@@ -3,11 +3,11 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import { CapsuleCollider, Physics, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
-import { armorById, outfitById, weaponById } from "../data/armory.js";
+import { armorById, buildMatchArsenal, outfitById, weaponById } from "../data/armory.js";
 import { getSocket } from "../services/socketService.js";
-import { playFootstep, playGunshot, playHitmarker, playKick, playPunch, playReload } from "../utils/audio3d.js";
+import { playClick, playFootstep, playGunshot, playHitmarker, playKick, playPunch, playReload } from "../utils/audio3d.js";
 import { CharacterModel } from "./CharacterModel.jsx";
-import { evaluateMeleeStrike, MELEE_MOVES } from "./combatUtils.js";
+import { evaluateMeleeStrike, evaluateWeaponShot, MELEE_MOVES } from "./combatUtils.js";
 import { WORLD_TASKS, WorldEnvironment } from "./WorldEnvironment.jsx";
 
 function createInitialEnemies(mode) {
@@ -26,9 +26,11 @@ function createInitialEnemies(mode) {
           { id: "e6", x: -4, z: 28, patrolX: 14, patrolZ: 30 },
         ];
 
+  const ENEMY_WEAPONS = ["weapon-mk18", "weapon-ak74m", "weapon-m870", "weapon-vector"];
   return spawns.map((s, idx) => ({
     id: s.id,
     name: `Hostile-${idx + 1}`,
+    weaponId: ENEMY_WEAPONS[idx % ENEMY_WEAPONS.length],
     x: s.x,
     y: 0,
     z: s.z,
@@ -40,7 +42,11 @@ function createInitialEnemies(mode) {
     maxHp: 100,
     alive: true,
     animState: "walk",
+    isAimingNow: false,
+    isShootingNow: false,
     hitFlashUntil: 0,
+    aimingUntil: 0,
+    muzzleUntil: 0,
     nextFireAt: 1.5 + idx * 0.4,
   }));
 }
@@ -105,6 +111,7 @@ function TracerBeam({ start, end, color, thick = 0.025 }) {
 function ArenaSimulation({
   mode,
   loadout,
+  unlockedItemIds = [],
   settings,
   paused,
   unlockedTaskIds,
@@ -128,21 +135,40 @@ function ArenaSimulation({
   const shootingRef = useRef(false);
   const animStateRef = useRef("idle");
   const triggerMeleeRef = useRef(null);
+  const switchWeaponRef = useRef(null);
+  const fireSingleShotRef = useRef(null);
   const [playerAnim, setPlayerAnim] = useState("idle");
+  const [playerShootingVisual, setPlayerShootingVisual] = useState(false);
 
-  const weapon = weaponById(loadout.primaryWeaponId);
+  const arsenalIds = useMemo(
+    () => buildMatchArsenal(loadout, unlockedItemIds),
+    [loadout, unlockedItemIds],
+  );
+  const [activeSlotIdx, setActiveSlotIdx] = useState(0);
+  const activeWeaponId = arsenalIds[activeSlotIdx] || arsenalIds[0] || loadout.primaryWeaponId;
+  const weapon = weaponById(activeWeaponId);
   const armor = armorById(loadout.armorId);
   const outfit = outfitById(loadout.outfitId);
+
+  const ammoByWeaponRef = useRef({});
+  for (const wId of arsenalIds) {
+    if (!ammoByWeaponRef.current[wId]) {
+      const def = weaponById(wId);
+      ammoByWeaponRef.current[wId] = { mag: def.magSize, reserve: def.reserveMax };
+    }
+  }
 
   const gameStateRef = useRef({
     hp: 100,
     maxHp: 100,
     shield: armor.maxShield,
     maxShield: armor.maxShield,
+    activeWeaponId,
     mag: weapon.magSize,
     reserve: weapon.reserveMax,
     reloadingUntil: 0,
     lastShotAt: 0,
+    muzzleFlashUntil: 0,
     meleeUntil: 0,
     meleeType: null,
     lastMeleeAt: 0,
@@ -173,6 +199,9 @@ function ArenaSimulation({
       refillSupply: () => {
         const gs = gameStateRef.current;
         gs.reserve = Math.min(weapon.reserveMax + 60, gs.reserve + 45);
+        if (ammoByWeaponRef.current[gs.activeWeaponId]) {
+          ammoByWeaponRef.current[gs.activeWeaponId].reserve = gs.reserve;
+        }
         gs.shield = Math.min(gs.maxShield, gs.shield + 35);
         gs.hp = Math.min(gs.maxHp, gs.hp + 25);
       },
@@ -185,9 +214,14 @@ function ArenaSimulation({
         const gs = gameStateRef.current;
         gs.mag = weapon.magSize;
         gs.reserve = weapon.reserveMax;
+        if (ammoByWeaponRef.current[gs.activeWeaponId]) {
+          ammoByWeaponRef.current[gs.activeWeaponId] = { mag: gs.mag, reserve: gs.reserve };
+        }
       },
       punch: () => triggerMeleeRef.current?.("punch"),
       kick: () => triggerMeleeRef.current?.("kick"),
+      fireShot: () => fireSingleShotRef.current?.(),
+      switchWeapon: (slotIdx) => switchWeaponRef.current?.(slotIdx),
     };
   }, [combatActionsRef, weapon]);
 
@@ -221,8 +255,19 @@ function ArenaSimulation({
       if (!paused && !e.repeat) {
         const punchKey = settings.keybindings?.punch || MELEE_MOVES.punch.keyCode;
         const kickKey = settings.keybindings?.kick || MELEE_MOVES.kick.keyCode;
+        const switchKey = settings.keybindings?.switchWeapon || "KeyQ";
         const keyLower = (e.key || "").toLowerCase();
-        if (e.code === punchKey || (punchKey === "KeyP" && keyLower === "p")) {
+
+        if (e.code === "Digit1" || e.key === "1") {
+          switchWeapon(0);
+        } else if (e.code === "Digit2" || e.key === "2") {
+          switchWeapon(1);
+        } else if (e.code === "Digit3" || e.key === "3") {
+          switchWeapon(2);
+        } else if (e.code === switchKey || (switchKey === "KeyQ" && keyLower === "q")) {
+          e.preventDefault();
+          switchWeapon((activeSlotIdx + 1) % arsenalIds.length);
+        } else if (e.code === punchKey || (punchKey === "KeyP" && keyLower === "p")) {
           e.preventDefault();
           triggerMelee("punch");
         } else if (e.code === kickKey || (kickKey === "KeyK" && keyLower === "k")) {
@@ -230,6 +275,12 @@ function ArenaSimulation({
           triggerMelee("kick");
         }
       }
+    };
+
+    const onWheel = (e) => {
+      if (paused || arsenalIds.length <= 1) return;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      switchWeapon((activeSlotIdx + dir + arsenalIds.length) % arsenalIds.length);
     };
 
     const onKeyUp = (e) => {
@@ -271,6 +322,7 @@ function ArenaSimulation({
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("wheel", onWheel, { passive: true });
     canvasEl.addEventListener("click", onCanvasClick);
     canvasEl.addEventListener("contextmenu", onContextMenu);
 
@@ -280,13 +332,114 @@ function ArenaSimulation({
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("wheel", onWheel);
       canvasEl.removeEventListener("click", onCanvasClick);
       canvasEl.removeEventListener("contextmenu", onContextMenu);
       if (document.pointerLockElement === canvasEl) {
         document.exitPointerLock?.();
       }
     };
-  }, [gl.domElement, paused, settings.cameraSensitivity, settings.keybindings, onRequestTaskChallenge, weapon, damageMultiplier, onHitEnemy]);
+  }, [gl.domElement, paused, settings.cameraSensitivity, settings.keybindings, onRequestTaskChallenge, weapon, damageMultiplier, onHitEnemy, arsenalIds, activeSlotIdx]);
+
+  function switchWeapon(targetIdx) {
+    if (paused || targetIdx < 0 || targetIdx >= arsenalIds.length) return;
+    const nextId = arsenalIds[targetIdx];
+    const gs = gameStateRef.current;
+    if (!nextId || nextId === gs.activeWeaponId) return;
+
+    // Persist current magazine & reserve before swapping
+    ammoByWeaponRef.current[gs.activeWeaponId] = { mag: gs.mag, reserve: gs.reserve };
+    const nextDef = weaponById(nextId);
+    const nextAmmo = ammoByWeaponRef.current[nextId] || { mag: nextDef.magSize, reserve: nextDef.reserveMax };
+    ammoByWeaponRef.current[nextId] = nextAmmo;
+
+    gs.activeWeaponId = nextId;
+    gs.mag = nextAmmo.mag;
+    gs.reserve = nextAmmo.reserve;
+    gs.reloadingUntil = 0;
+    gs.hudTimer = 0;
+    setActiveSlotIdx(targetIdx);
+    playClick();
+  }
+  switchWeaponRef.current = switchWeapon;
+
+  function fireCurrentWeapon(pos, isCrouch) {
+    const gs = gameStateRef.current;
+    const now = performance.now();
+    if (paused || gs.ended || now <= gs.reloadingUntil || now - gs.lastShotAt < weapon.fireRateMs) return;
+
+    if (gs.mag > 0) {
+      gs.lastShotAt = now;
+      gs.muzzleFlashUntil = now + 150;
+      gs.mag -= 1;
+      if (ammoByWeaponRef.current[gs.activeWeaponId]) {
+        ammoByWeaponRef.current[gs.activeWeaponId].mag = gs.mag;
+      }
+      playGunshot(weapon.damage >= 45 || weapon.kind === "shotgun");
+      setPlayerShootingVisual(true);
+
+      const muzzleOrigin = new THREE.Vector3(pos.x, pos.y + (isCrouch ? 1.0 : 1.42), pos.z);
+      const { tracers: shotTracers, hits } = evaluateWeaponShot({
+        weapon,
+        origin: muzzleOrigin,
+        yaw: yawRef.current,
+        pitch: pitchRef.current,
+        enemies: enemiesRef.current,
+        damageMultiplier,
+      });
+
+      if (hits.length > 0) {
+        for (const { enemy: struckEnemy, totalDamage } of hits) {
+          struckEnemy.hp = Math.max(0, struckEnemy.hp - totalDamage);
+          struckEnemy.hitFlashUntil = now + 220;
+          struckEnemy.animState = struckEnemy.hp <= 0 ? "defeat" : "hit";
+          if (struckEnemy.hp <= 0 && struckEnemy.alive) {
+            struckEnemy.alive = false;
+            gs.kills += 1;
+            gs.reserve += 12;
+            if (ammoByWeaponRef.current[gs.activeWeaponId]) {
+              ammoByWeaponRef.current[gs.activeWeaponId].reserve = gs.reserve;
+            }
+          }
+        }
+        playHitmarker();
+        onHitEnemy?.();
+        setEnemyRenderList([...enemiesRef.current]);
+      }
+
+      setTracers((prev) => [
+        ...prev.slice(-8),
+        ...shotTracers.map((t, idx) => ({
+          id: `${now}-${idx}-${Math.random()}`,
+          start: t.start,
+          end: t.end,
+          color: weapon.kind === "shotgun" ? "#FB923C" : "#FBBF24",
+          thick: weapon.kind === "marksman" ? 0.04 : 0.028,
+          born: now + 60,
+        })),
+      ]);
+      gs.hudTimer = 0;
+    } else if (gs.reserve > 0) {
+      gs.reloadingUntil = now + 1150;
+      playReload();
+      setTimeout(() => {
+        const active = gameStateRef.current.activeWeaponId;
+        const def = weaponById(active);
+        const slotAmmo = ammoByWeaponRef.current[active] || gameStateRef.current;
+        const take = Math.min(def.magSize - slotAmmo.mag, slotAmmo.reserve);
+        slotAmmo.mag += take;
+        slotAmmo.reserve -= take;
+        if (gameStateRef.current.activeWeaponId === active) {
+          gameStateRef.current.mag = slotAmmo.mag;
+          gameStateRef.current.reserve = slotAmmo.reserve;
+        }
+      }, 1050);
+    }
+  }
+  fireSingleShotRef.current = () => {
+    if (!rigidRef.current) return;
+    fireCurrentWeapon(rigidRef.current.translation(), Boolean(keysRef.current[settings.keybindings?.crouch || "KeyC"]));
+  };
 
   function triggerMelee(moveKind) {
     const cfg = MELEE_MOVES[moveKind];
@@ -468,14 +621,20 @@ function ArenaSimulation({
       playerVisualRef.current.rotation.y = yawRef.current + Math.PI;
     }
 
-    // Determine exact skeletal animation state cleanly
+    // Determine exact skeletal animation & firing state cleanly
+    const shootKey = settings.keybindings?.shoot || "KeyF";
+    const isFiringNow = Boolean(shootingRef.current || k[shootKey] || now < gs.muzzleFlashUntil);
+    if (isFiringNow !== playerShootingVisual) {
+      setPlayerShootingVisual(isFiringNow);
+    }
+
     let nextAnim = "idle";
     if (now < gs.meleeUntil && gs.meleeType) nextAnim = gs.meleeType;
     else if (now < gs.reloadingUntil) nextAnim = "reload";
     else if (!grounded) nextAnim = "jump";
     else if (isCrouch) nextAnim = "crouch";
     else if (moveDir.lengthSq() > 0.01) nextAnim = isSprint ? "sprint" : "run";
-    else if (shootingRef.current) nextAnim = "shoot";
+    else if (isFiringNow) nextAnim = "shoot";
     else if (aimingRef.current) nextAnim = "aim";
 
     if (nextAnim !== animStateRef.current) {
@@ -483,65 +642,9 @@ function ArenaSimulation({
       setPlayerAnim(nextAnim);
     }
 
-    // 2. Player Shooting & Real Raycast Hit Detection against 3D Enemies
-    if ((shootingRef.current || k.KeyF) && now > gs.reloadingUntil && now - gs.lastShotAt >= weapon.fireRateMs) {
-      if (gs.mag > 0) {
-        gs.lastShotAt = now;
-        gs.mag -= 1;
-        playGunshot(weapon.damage >= 50);
-
-        const muzzleOrigin = new THREE.Vector3(pos.x, pos.y + (isCrouch ? 1.0 : 1.42), pos.z);
-        const shootDir = new THREE.Vector3(
-          -Math.sin(yawRef.current) + (Math.random() - 0.5) * weapon.spread,
-          -pitchRef.current * 0.72 + (Math.random() - 0.5) * weapon.spread,
-          -Math.cos(yawRef.current) + (Math.random() - 0.5) * weapon.spread,
-        ).normalize();
-
-        let hitPoint = muzzleOrigin.clone().addScaledVector(shootDir, weapon.range);
-        let minHitDist = weapon.range;
-        let struckEnemy = null;
-
-        for (const en of enemiesRef.current) {
-          if (!en.alive) continue;
-          const center = new THREE.Vector3(en.x, en.y + 1.05, en.z);
-          const toCenter = center.clone().sub(muzzleOrigin);
-          const proj = toCenter.dot(shootDir);
-          if (proj > 0 && proj < minHitDist) {
-            const perpSq = toCenter.lengthSq() - proj * proj;
-            if (perpSq <= 0.68 * 0.68) {
-              minHitDist = proj;
-              struckEnemy = en;
-              hitPoint = muzzleOrigin.clone().addScaledVector(shootDir, proj);
-            }
-          }
-        }
-
-        if (struckEnemy) {
-          const dmg = Math.round(weapon.damage * damageMultiplier);
-          struckEnemy.hp = Math.max(0, struckEnemy.hp - dmg);
-          struckEnemy.hitFlashUntil = now + 220;
-          struckEnemy.animState = struckEnemy.hp <= 0 ? "defeat" : "hit";
-          playHitmarker();
-          onHitEnemy?.();
-          if (struckEnemy.hp <= 0) {
-            struckEnemy.alive = false;
-            gs.kills += 1;
-            gs.reserve += 12;
-          }
-          setEnemyRenderList([...enemiesRef.current]);
-        }
-
-        const tracerId = `${now}-${Math.random()}`;
-        setTracers((prev) => [...prev.slice(-10), { id: tracerId, start: muzzleOrigin.toArray(), end: hitPoint.toArray(), color: "#FBBF24", born: now }]);
-      } else if (gs.reserve > 0) {
-        gs.reloadingUntil = now + 1150;
-        playReload();
-        setTimeout(() => {
-          const take = Math.min(weapon.magSize, gs.reserve);
-          gs.mag += take;
-          gs.reserve -= take;
-        }, 1050);
-      }
+    // 2. Player Shooting & Real Raycast Hit Detection (LMB or F Key)
+    if (shootingRef.current || k[shootKey]) {
+      fireCurrentWeapon(pos, isCrouch);
     }
 
     // Expire tracers cleanly
@@ -587,12 +690,19 @@ function ArenaSimulation({
           en.animState = "shoot";
         }
 
+        if (distPlayer < 22) {
+          en.aimingUntil = now + 450;
+        }
         if (distPlayer < 22 && now > (en.staggerUntil || 0) && state.clock.elapsedTime > en.nextFireAt) {
-          en.nextFireAt = state.clock.elapsedTime + (1.7 + Math.random() * 1.1) * fireRateScale;
+          en.nextFireAt = state.clock.elapsedTime + (1.5 + Math.random() * 1.1) * fireRateScale;
+          en.muzzleUntil = now + 210;
+          en.aimingUntil = now + 800;
+          const enemyWeapon = weaponById(en.weaponId);
+          playGunshot(enemyWeapon.kind === "shotgun" || enemyWeapon.damage >= 45);
           const accuracyRoll = Math.random();
           const hitThreshold = mode === "training-ground" ? 0.28 : 0.52;
           if (accuracyRoll < hitThreshold) {
-            let dmg = mode === "training-ground" ? 4 : 9;
+            let dmg = mode === "training-ground" ? 4 : enemyWeapon.kind === "shotgun" ? 11 : 9;
             if (gs.shield > 0) {
               const abs = Math.min(gs.shield, Math.ceil(dmg * 0.65));
               gs.shield -= abs;
@@ -604,9 +714,9 @@ function ArenaSimulation({
               onMatchEnd({ won: false, reason: `Eliminated by ${en.name}`, kills: gs.kills, hp: 0 });
             }
           }
-          const eStart = [en.x, en.y + 1.35, en.z];
+          const eStart = [en.x, en.y + 1.38, en.z];
           const eEnd = [pos.x + (Math.random() - 0.5) * 1.4, pos.y + 1.1, pos.z + (Math.random() - 0.5) * 1.4];
-          setTracers((prev) => [...prev.slice(-10), { id: `e-${now}-${en.id}`, start: eStart, end: eEnd, color: "#EF4444", born: now }]);
+          setTracers((prev) => [...prev.slice(-10), { id: `e-${now}-${en.id}`, start: eStart, end: eEnd, color: "#EF4444", thick: 0.032, born: now + 50 }]);
         }
         enemiesChanged = true;
       } else {
@@ -624,6 +734,13 @@ function ArenaSimulation({
         if (now > en.hitFlashUntil) en.animState = "walk";
       }
 
+      const nextAimNow = now < (en.aimingUntil || 0) || en.animState === "shoot";
+      const nextShootNow = now < (en.muzzleUntil || 0);
+      if (en.isAimingNow !== nextAimNow || en.isShootingNow !== nextShootNow) {
+        en.isAimingNow = nextAimNow;
+        en.isShootingNow = nextShootNow;
+        enemiesChanged = true;
+      }
       if (en.animState !== prevAnim) enemiesChanged = true;
     }
     if (enemiesChanged && now - gs.hudTimer > 90) {
@@ -662,6 +779,13 @@ function ArenaSimulation({
         enemies: enemiesRef.current.map((e) => ({ id: e.id, x: e.x, z: e.z, alive: e.alive })),
         zoneRadius: Math.round(gs.zoneRadius),
         measuredFps: gs.measuredFps,
+        activeWeaponId: gs.activeWeaponId,
+        activeSlot: activeSlotIdx,
+        weaponSlots: arsenalIds.map((id, idx) => {
+          const def = weaponById(id);
+          const st = ammoByWeaponRef.current[id] || { mag: def.magSize, reserve: def.reserveMax };
+          return { id, slot: idx + 1, name: def.name, kind: def.kind, mag: st.mag, reserve: st.reserve };
+        }),
         meleeAction: gs.lastMeleeEvent && now - gs.lastMeleeEvent.at < 850 ? gs.lastMeleeEvent : null,
       });
     }
@@ -710,19 +834,21 @@ function ArenaSimulation({
           skinTone={loadout.skinTone}
           outfitHex={outfit.primaryHex}
           accentHex={outfit.accentHex}
-          weaponId={loadout.primaryWeaponId}
+          weaponId={activeWeaponId}
           isAiming={aimingRef.current}
-          isShooting={shootingRef.current}
+          isShooting={playerShootingVisual}
         />
       </group>
 
-      {/* Enemy Rigged 3D Hostile Soldiers */}
+      {/* Enemy Rigged 3D Hostile Soldiers Using Weapons */}
       {enemyRenderList.map((en) => (
         <group key={en.id} position={[en.x, en.y, en.z]} rotation={[0, en.rotY, 0]}>
           <CharacterModel
             archetype="male-operator"
             animState={en.animState}
-            weaponId="weapon-mk18"
+            weaponId={en.weaponId || "weapon-mk18"}
+            isAiming={Boolean(en.isAimingNow)}
+            isShooting={Boolean(en.isShootingNow)}
             isHostile
           />
         </group>

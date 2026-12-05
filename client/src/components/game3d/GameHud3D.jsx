@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X } from "lucide-react";
-import { weaponById } from "../../data/armory.js";
+import { buildMatchArsenal, weaponById } from "../../data/armory.js";
 import { SettingsPanel } from "../lobby/LobbyModals.jsx";
 import { Button } from "../ui/button.jsx";
 
@@ -30,11 +30,20 @@ export function GameHud3D({
   onToggleInventory,
   onTriggerNearestTask,
   onMeleeAction,
+  onFireAction,
+  onSelectWeapon,
   onExitMatch,
   showInventory,
 }) {
   const [showInMatchSettings, setShowInMatchSettings] = useState(false);
-  const weapon = weaponById(loadout.primaryWeaponId);
+  const weapon = weaponById(hud.activeWeaponId || loadout.primaryWeaponId);
+  const weaponSlots =
+    hud.weaponSlots && hud.weaponSlots.length > 0
+      ? hud.weaponSlots
+      : buildMatchArsenal(loadout).map((id, idx) => {
+          const def = weaponById(id);
+          return { id, slot: idx + 1, name: def.name, kind: def.kind, mag: def.magSize, reserve: def.reserveMax };
+        });
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4">
@@ -175,12 +184,47 @@ export function GameHud3D({
           </div>
         </div>
 
-        <div className="tactical-panel min-w-52 p-3 text-right">
-          <div className="font-mono text-[11px] uppercase text-[#D99B26]">{weapon.name}</div>
+        <div className="tactical-panel min-w-64 p-3 text-right">
+          <div className="flex items-center justify-end gap-2">
+            <span className="border border-[#D99B26]/50 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#FBBF24]">
+              {weapon.kind || "rifle"}
+            </span>
+            <span className="font-mono text-[11px] uppercase text-[#D99B26]">{weapon.name}</span>
+          </div>
           <div className="font-mono text-2xl font-bold text-white">
             {hud.reloading ? "RELOADING" : `${hud.mag} / ${hud.reserve}`}
           </div>
+
+          {/* Interactive 3-Slot Weapon Switcher ([1] [2] [3] or Q) */}
+          <div className="pointer-events-auto mt-1.5 flex flex-wrap justify-end gap-1" role="group" aria-label="Weapon Slots">
+            {weaponSlots.map((slotItem, idx) => {
+              const isActive = (hud.activeWeaponId || weapon.id) === slotItem.id;
+              return (
+                <button
+                  key={slotItem.id}
+                  type="button"
+                  onClick={() => onSelectWeapon?.(idx)}
+                  className={`border px-2 py-0.5 font-mono text-[10px] uppercase transition-colors ${
+                    isActive
+                      ? "border-[#D99B26] bg-[#3F4A3C] text-white"
+                      : "border-[#2B3440] bg-[#141920] text-[#94A3B8] hover:border-[#64748B]"
+                  }`}
+                >
+                  [{slotItem.slot}] {slotItem.name.split(" ")[0]}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Clickable Shoot + Melee Actions */}
           <div className="pointer-events-auto mt-1.5 flex justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => onFireAction?.()}
+              className="border border-[#FBBF24]/70 bg-[#251E10] px-2 py-0.5 font-mono text-[10px] uppercase text-[#FDE047] hover:bg-[#3A2E14]"
+            >
+              [F] Shoot
+            </button>
             <button
               type="button"
               onClick={() => onMeleeAction?.("punch")}
@@ -196,7 +240,7 @@ export function GameHud3D({
               [K] Kick
             </button>
           </div>
-          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB Shoot · RMB Aim · P Punch · K Kick · R Reload · E Unlock</div>
+          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB / F Shoot · RMB Aim · 1-3 / Q Weapon · P Punch · K Kick · R Reload</div>
         </div>
       </div>
 

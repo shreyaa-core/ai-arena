@@ -34,6 +34,7 @@ export function ArenaMatchContainer() {
   const {
     selectedMode,
     loadout,
+    unlockedItemIds,
     settings,
     activeMission,
     multiplayerRoom,
@@ -254,6 +255,7 @@ export function ArenaMatchContainer() {
         <ArenaWorld3D
           mode={selectedMode}
           loadout={loadout}
+          unlockedItemIds={unlockedItemIds}
           settings={settings}
           paused={isSimulationPaused}
           unlockedTaskIds={unlockedTaskIds}
@@ -287,6 +289,8 @@ export function ArenaMatchContainer() {
           onToggleInventory={() => setShowInventory((v) => !v)}
           onTriggerNearestTask={() => handleRequestTaskChallenge(hud.nearestTask)}
           onMeleeAction={(kind) => combatActionsRef.current?.[kind]?.()}
+          onFireAction={() => combatActionsRef.current?.fireShot?.()}
+          onSelectWeapon={(slotIdx) => combatActionsRef.current?.switchWeapon?.(slotIdx)}
           onExitMatch={() => {
             setMultiplayerRoom(null);
             setScreen("lobby");

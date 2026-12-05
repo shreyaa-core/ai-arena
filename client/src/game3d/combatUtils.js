@@ -81,3 +81,67 @@ export function evaluateMeleeStrike({
     tracerColor: cfg.tracerColor,
   };
 }
+
+/**
+ * Evaluates a firearm shot (supporting single rounds and multi-pellet shotguns)
+ * against alive enemies along camera-aligned yaw/pitch vectors.
+ */
+export function evaluateWeaponShot({
+  weapon,
+  origin,
+  yaw,
+  pitch,
+  enemies,
+  damageMultiplier = 1,
+}) {
+  const pellets = Math.max(1, weapon?.pellets || 1);
+  const spread = weapon?.spread || 0.02;
+  const range = weapon?.range || 60;
+  const tracers = [];
+  const hitsById = new Map();
+
+  for (let pIdx = 0; pIdx < pellets; pIdx += 1) {
+    let dx = -Math.sin(yaw) + (Math.random() - 0.5) * spread;
+    let dy = -pitch * 0.72 + (Math.random() - 0.5) * spread;
+    let dz = -Math.cos(yaw) + (Math.random() - 0.5) * spread;
+    const invLen = 1 / Math.max(1e-5, Math.hypot(dx, dy, dz));
+    dx *= invLen;
+    dy *= invLen;
+    dz *= invLen;
+
+    let endX = origin.x + dx * range;
+    let endY = origin.y + dy * range;
+    let endZ = origin.z + dz * range;
+    let minHitDist = range;
+    let struckEnemy = null;
+
+    for (const en of enemies) {
+      if (!en.alive) continue;
+      const toX = en.x - origin.x;
+      const toY = en.y + 1.05 - origin.y;
+      const toZ = en.z - origin.z;
+      const proj = toX * dx + toY * dy + toZ * dz;
+      if (proj > 0 && proj < minHitDist) {
+        const lenSq = toX * toX + toY * toY + toZ * toZ;
+        const perpSq = lenSq - proj * proj;
+        if (perpSq <= 0.72 * 0.72) {
+          minHitDist = proj;
+          struckEnemy = en;
+          endX = origin.x + dx * proj;
+          endY = origin.y + dy * proj;
+          endZ = origin.z + dz * proj;
+        }
+      }
+    }
+
+    tracers.push({ start: [origin.x, origin.y, origin.z], end: [endX, endY, endZ] });
+    if (struckEnemy) {
+      const dmg = Math.round((weapon?.damage || 20) * damageMultiplier);
+      const prev = hitsById.get(struckEnemy.id) || { enemy: struckEnemy, totalDamage: 0 };
+      prev.totalDamage += dmg;
+      hitsById.set(struckEnemy.id, prev);
+    }
+  }
+
+  return { tracers, hits: Array.from(hitsById.values()) };
+}

@@ -118,6 +118,7 @@ export const WEAPON_CATALOG = [
   {
     id: "weapon-mk18",
     name: "MK-18 Assault Carbine",
+    kind: "rifle",
     slot: "primary_weapon",
     tier: 1,
     priceCredits: 0,
@@ -131,8 +132,42 @@ export const WEAPON_CATALOG = [
     color: "#333A45",
   },
   {
+    id: "weapon-m870",
+    name: "M870 Tactical Shotgun",
+    kind: "shotgun",
+    slot: "primary_weapon",
+    tier: 1,
+    priceCredits: 0,
+    damage: 14,
+    pellets: 5,
+    fireRateMs: 680,
+    magSize: 6,
+    reserveMax: 36,
+    range: 28,
+    spread: 0.085,
+    length: 0.78,
+    color: "#2C3036",
+  },
+  {
+    id: "weapon-ak74m",
+    name: "AK-74M Heavy Rifle",
+    kind: "rifle",
+    slot: "primary_weapon",
+    tier: 2,
+    priceCredits: 150,
+    damage: 32,
+    fireRateMs: 165,
+    magSize: 30,
+    reserveMax: 120,
+    range: 84,
+    spread: 0.02,
+    length: 0.74,
+    color: "#3D352B",
+  },
+  {
     id: "weapon-vector",
     name: "Vector Tactical SMG",
+    kind: "smg",
     slot: "primary_weapon",
     tier: 2,
     priceCredits: 180,
@@ -148,6 +183,7 @@ export const WEAPON_CATALOG = [
   {
     id: "weapon-m24",
     name: "M24 Marksman Rifle",
+    kind: "marksman",
     slot: "primary_weapon",
     tier: 3,
     priceCredits: 320,
@@ -163,6 +199,7 @@ export const WEAPON_CATALOG = [
   {
     id: "weapon-p226",
     name: "P226 Sidearm",
+    kind: "pistol",
     slot: "secondary_weapon",
     tier: 1,
     priceCredits: 0,
@@ -216,6 +253,21 @@ export const MISSIONS_OPS = [
 
 export function weaponById(id) {
   return WEAPON_CATALOG.find((w) => w.id === id) || WEAPON_CATALOG[0];
+}
+
+export function buildMatchArsenal(loadout = {}, unlockedItemIds = []) {
+  const primaryId = weaponById(loadout.primaryWeaponId).id;
+  const secondaryId = weaponById(loadout.secondaryWeaponId || "weapon-p226").id;
+  const altPrimary = WEAPON_CATALOG.find(
+    (w) =>
+      w.slot === "primary_weapon" &&
+      w.id !== primaryId &&
+      (w.priceCredits === 0 || unlockedItemIds.includes(w.id)),
+  );
+  const slots = [primaryId];
+  if (altPrimary) slots.push(altPrimary.id);
+  if (!slots.includes(secondaryId)) slots.push(secondaryId);
+  return slots;
 }
 
 export function outfitById(id) {

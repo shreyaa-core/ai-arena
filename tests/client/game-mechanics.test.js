@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateMeleeStrike, MELEE_MOVES } from "../../client/src/game3d/combatUtils.js";
+import { evaluateMeleeStrike, evaluateWeaponShot, MELEE_MOVES } from "../../client/src/game3d/combatUtils.js";
 import {
   ARMOR_CATALOG,
   CHARACTER_ARCHETYPES,
@@ -9,6 +9,7 @@ import {
   WEAPON_CATALOG,
   archetypeById,
   armorById,
+  buildMatchArsenal,
   outfitById,
   weaponById,
 } from "../../client/src/data/armory.js";
@@ -90,5 +91,28 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
     });
     expect(kickHit?.damage).toBe(Math.round(MELEE_MOVES.kick.damage * 1.25));
     expect(kickHit?.nextZ).toBeLessThan(-5.0);
+  });
+
+  it("provides 3 switchable match weapons including shotgun pellets and accurate hit evaluation", () => {
+    const slots = buildMatchArsenal(
+      { primaryWeaponId: "weapon-mk18", secondaryWeaponId: "weapon-p226" },
+      ["weapon-mk18", "weapon-m870", "weapon-p226"],
+    );
+    expect(slots).toEqual(["weapon-mk18", "weapon-m870", "weapon-p226"]);
+
+    const shotgun = weaponById("weapon-m870");
+    expect(shotgun.pellets).toBe(5);
+
+    const shotRes = evaluateWeaponShot({
+      weapon: shotgun,
+      origin: { x: 0, y: 1.4, z: 0 },
+      yaw: 0,
+      pitch: 0.15,
+      enemies: [{ id: "e1", x: 0, y: 0, z: -5, alive: true }],
+      damageMultiplier: 1,
+    });
+    expect(shotRes.tracers).toHaveLength(5);
+    expect(shotRes.hits[0]?.enemy.id).toBe("e1");
+    expect(shotRes.hits[0]?.totalDamage).toBeGreaterThanOrEqual(shotgun.damage);
   });
 });

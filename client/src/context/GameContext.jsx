@@ -36,6 +36,8 @@ const DEFAULT_SETTINGS = {
     jump: "Space",
     interact: "KeyE",
     reload: "KeyR",
+    shoot: "KeyF",
+    switchWeapon: "KeyQ",
     punch: "KeyP",
     kick: "KeyK",
     inventory: "Tab",
@@ -67,7 +69,7 @@ export function GameProvider({ children }) {
   });
   const [loadout, setLoadout] = useState({ ...DEFAULT_LOADOUT, ...(saved.loadout || {}) });
   const [unlockedItemIds, setUnlockedItemIds] = useState(
-    saved.unlockedItemIds || ["weapon-mk18", "weapon-p226", "armor-kevlar-1", "outfit-olive-recon"],
+    saved.unlockedItemIds || ["weapon-mk18", "weapon-m870", "weapon-p226", "armor-kevlar-1", "outfit-olive-recon"],
   );
   const [settings, setSettings] = useState({
     ...DEFAULT_SETTINGS,

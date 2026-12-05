@@ -33,6 +33,7 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByRole("button", { name: /Missions/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Inventory/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Leaderboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Controls/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Settings/i })).toBeInTheDocument();
 
     const bodyText = document.body.textContent || "";
@@ -84,6 +85,12 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByRole("button", { name: /\[K\] Kick/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[R\] Reload/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Open Full Map/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Open Controls Guide/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Open Controls Guide/i }));
+    expect(await screen.findByRole("region", { name: /Controls Key Guide/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Close Controls Guide/i }));
+    expect(screen.queryByRole("region", { name: /Controls Key Guide/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Open Full Map/i }));
     expect(await screen.findByRole("dialog", { name: /Tactical Sector Map/i })).toBeInTheDocument();

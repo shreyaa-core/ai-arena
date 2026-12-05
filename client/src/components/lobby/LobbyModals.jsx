@@ -35,6 +35,71 @@ function ModalFrame({ title, subtitle, onClose, children }) {
   );
 }
 
+export function ControlsGuidePanel() {
+  const sections = [
+    {
+      title: "Movement & Camera",
+      rows: [
+        { keys: "W / A / S / D", desc: "Move Forward / Left / Back / Right" },
+        { keys: "Arrow Up / Down", desc: "Walk Forward / Backward" },
+        { keys: "Mouse / Arrow Left-Right", desc: "Turn Camera & Aim Direction" },
+        { keys: "Left Shift", desc: "Sprint Faster" },
+        { keys: "C", desc: "Crouch Stance" },
+        { keys: "Space", desc: "Jump" },
+      ],
+    },
+    {
+      title: "Weapons, Scope & Refills",
+      rows: [
+        { keys: "Left Click (LMB) / F", desc: "Shoot Active Weapon" },
+        { keys: "Right Click (RMB) / V", desc: "Aim Down Scope (1.3x - 2.4x Zoom)" },
+        { keys: "R", desc: "Reload / Refill Magazine" },
+        { keys: "1 / 2 / 3", desc: "Equip Weapon Slot 1, 2, or 3" },
+        { keys: "Q / Mouse Wheel", desc: "Cycle Switch Weapons" },
+      ],
+    },
+    {
+      title: "Close Combat (Melee)",
+      rows: [
+        { keys: "P", desc: "Punch Strike (40 Damage + Knockback)" },
+        { keys: "K", desc: "Heavy Kick (60 Damage + Stagger + Knockback)" },
+      ],
+    },
+    {
+      title: "Loot, Treasure & Map",
+      rows: [
+        { keys: "E", desc: "Replace Gun Loot / Claim Golden Treasure / AI Terminal" },
+        { keys: "Walk Over Crates", desc: "Auto-Collect Ammo & Mag Refills and Medkits" },
+        { keys: "M", desc: "Open / Close Full Sector Tactical Map" },
+        { keys: "[ / ] or - / +", desc: "Zoom Map Out / In (1.0x to 4.0x)" },
+        { keys: "Tab / H / Esc", desc: "Field Inventory / This Keys Guide / Pause Match" },
+      ],
+    },
+  ];
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2" role="region" aria-label="Controls Key Guide">
+      {sections.map((sec) => (
+        <div key={sec.title} className="border border-[#2C3542] bg-[#10141A] p-3.5">
+          <h3 className="mb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#D99B26]">
+            {sec.title}
+          </h3>
+          <div className="space-y-2 text-xs">
+            {sec.rows.map((r) => (
+              <div key={r.keys} className="flex items-start justify-between gap-3 border-b border-[#1E2630] pb-1.5 last:border-b-0 last:pb-0">
+                <kbd className="shrink-0 border border-[#3B4656] bg-[#1A212B] px-2 py-0.5 font-mono text-[11px] font-bold text-[#FBBF24]">
+                  {r.keys}
+                </kbd>
+                <span className="text-right text-[#CBD5E1]">{r.desc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SettingsPanel({
   inMatch = false,
   onNavigate,
@@ -98,6 +163,7 @@ export function SettingsPanel({
     { id: "missions", label: "Missions" },
     { id: "inventory", label: "Inventory" },
     { id: "leaderboard", label: "Leaderboard" },
+    { id: "controls", label: "Controls Guide" },
     { id: "multiplayer", label: "Multiplayer Room" },
     { id: "auth", label: "Account / Profile" },
   ];
@@ -562,6 +628,14 @@ export function LobbyModals() {
             </tbody>
           </table>
         )}
+      </ModalFrame>
+    );
+  }
+
+  if (activeMenu === "controls") {
+    return (
+      <ModalFrame title="Controls & Key Guide" subtitle="Complete Keyboard, Mouse & Combat Reference" onClose={close}>
+        <ControlsGuidePanel />
       </ModalFrame>
     );
   }

@@ -66,6 +66,7 @@ export function ArenaMatchContainer() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [paused, setPaused] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
+  const [showControlsGuide, setShowControlsGuide] = useState(false);
   const [showFullMap, setShowFullMap] = useState(false);
   const [mapZoom, setMapZoom] = useState(1);
   const [activeChallenge, setActiveChallenge] = useState(null);
@@ -93,10 +94,14 @@ export function ArenaMatchContainer() {
     return () => clearInterval(id);
   }, [paused, activeChallenge, matchResult]);
 
-  // Escape, Tab, Map (M), & Map Zoom ([ / ]) key listeners
+  // Escape, Tab, Controls Guide (H/F1), Map (M), & Map Zoom ([ / ]) key listeners
   useEffect(() => {
     const onKey = (e) => {
       if (e.code === "Escape" && !activeChallenge && !matchResult) {
+        if (showControlsGuide) {
+          setShowControlsGuide(false);
+          return;
+        }
         if (showFullMap) {
           setShowFullMap(false);
           return;
@@ -106,6 +111,15 @@ export function ArenaMatchContainer() {
       if (e.code === (settings.keybindings?.inventory || "Tab") && !activeChallenge && !matchResult) {
         e.preventDefault();
         setShowInventory((v) => !v);
+      }
+      if (
+        (e.code === "KeyH" || e.code === "F1" || (e.key || "").toLowerCase() === "h") &&
+        !activeChallenge &&
+        !matchResult &&
+        !paused
+      ) {
+        e.preventDefault();
+        setShowControlsGuide((v) => !v);
       }
       if (
         (e.code === (settings.keybindings?.map || "KeyM") || (e.key || "").toLowerCase() === "m") &&
@@ -125,7 +139,7 @@ export function ArenaMatchContainer() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeChallenge, matchResult, paused, showFullMap, settings.keybindings]);
+  }, [activeChallenge, matchResult, paused, showFullMap, showControlsGuide, settings.keybindings]);
 
   // Socket multiplayer state sync
   useEffect(() => {
@@ -270,7 +284,8 @@ export function ArenaMatchContainer() {
         ? `Practice fighting (${hud.kills}/${requiredTreasureKills} kill), collect Loots & claim the Golden Treasure [E].`
         : `Target: Kill opponents (${hud.kills}/${requiredTreasureKills}) to unlock Golden Treasure, loot guns/mags & stay inside shrinking zone.`);
 
-  const isSimulationPaused = paused || showInventory || showFullMap || Boolean(activeChallenge) || Boolean(matchResult);
+  const isSimulationPaused =
+    paused || showInventory || showFullMap || showControlsGuide || Boolean(activeChallenge) || Boolean(matchResult);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014]">
@@ -308,11 +323,13 @@ export function ArenaMatchContainer() {
           challengeToast={challengeToast}
           paused={paused}
           showInventory={showInventory}
+          showControlsGuide={showControlsGuide}
           showFullMap={showFullMap}
           mapZoom={mapZoom}
           onZoomMap={(delta) => setMapZoom((z) => Math.max(1, Math.min(4, +(z + delta).toFixed(1))))}
           onSetMapZoom={setMapZoom}
           onToggleMap={() => setShowFullMap((v) => !v)}
+          onToggleControls={() => setShowControlsGuide((v) => !v)}
           onTogglePause={() => setPaused((p) => !p)}
           onToggleInventory={() => setShowInventory((v) => !v)}
           onTriggerNearestTask={() => handleRequestTaskChallenge(hud.nearestTask)}

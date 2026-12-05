@@ -1,5 +1,5 @@
 import React from "react";
-import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target } from "lucide-react";
+import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target, Keyboard } from "lucide-react";
 import { CHARACTER_ARCHETYPES, GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
 import { useGame } from "../../context/GameContext.jsx";
 import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
@@ -88,6 +88,9 @@ export function LobbyScreen() {
               </Button>
               <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("leaderboard"); }}>
                 <Trophy className="h-3.5 w-3.5" /> Leaderboard
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("controls"); }}>
+                <Keyboard className="h-3.5 w-3.5" /> Controls
               </Button>
               <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("settings"); }}>
                 <Settings className="h-3.5 w-3.5" /> Settings

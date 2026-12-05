@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X, Map as MapIcon, ZoomIn, ZoomOut } from "lucide-react";
+import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X, Map as MapIcon, ZoomIn, ZoomOut, Keyboard } from "lucide-react";
 import { buildMatchArsenal, weaponById } from "../../data/armory.js";
 import { projectMapCoords, TREASURE_CONFIG } from "../../game3d/combatUtils.js";
-import { SettingsPanel } from "../lobby/LobbyModals.jsx";
+import { ControlsGuidePanel, SettingsPanel } from "../lobby/LobbyModals.jsx";
 import { Button } from "../ui/button.jsx";
 
 function compassLabel(rad) {
@@ -150,6 +150,7 @@ export function GameHud3D({
   paused,
   onTogglePause,
   onToggleInventory,
+  onToggleControls,
   onToggleMap,
   onZoomMap,
   onSetMapZoom,
@@ -162,6 +163,7 @@ export function GameHud3D({
   onSelectWeapon,
   onExitMatch,
   showInventory,
+  showControlsGuide = false,
   showFullMap = false,
   mapZoom = 1,
 }) {
@@ -256,6 +258,9 @@ export function GameHud3D({
           </div>
 
           <div className="flex gap-1.5">
+            <Button size="sm" variant="outline" onClick={onToggleControls} aria-label="Open Controls Guide">
+              <Keyboard className="h-3.5 w-3.5" /> [H] Keys
+            </Button>
             <Button size="sm" variant="outline" onClick={onToggleInventory} aria-label="Toggle Inventory">
               <Package className="h-3.5 w-3.5" /> Tab
             </Button>
@@ -518,16 +523,39 @@ export function GameHud3D({
       )}
 
       {/* Pause Menu */}
-      {paused && !showInventory && !showInMatchSettings && (
+      {paused && !showInventory && !showInMatchSettings && !showControlsGuide && (
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
           <div className="tactical-panel w-full max-w-sm space-y-3 p-5 text-center">
             <h2 className="font-display text-xl font-bold uppercase text-white">Deployment Paused</h2>
             <p className="font-mono text-xs text-[#8F9AA8]">Click anywhere in the arena to lock mouse aim.</p>
             <Button variant="hero" className="w-full" onClick={onTogglePause}>Resume Match</Button>
+            <Button variant="outline" className="w-full" onClick={onToggleControls}>
+              <Keyboard className="h-4 w-4" /> Controls &amp; Key Guide
+            </Button>
             <Button variant="outline" className="w-full" onClick={() => setShowInMatchSettings(true)}>
               <Settings className="h-4 w-4" /> Settings &amp; Avatars
             </Button>
             <Button variant="destructive" className="w-full" onClick={onExitMatch}>Return to Lobby</Button>
+          </div>
+        </div>
+      )}
+
+      {/* In-Match Controls & Key Guide Modal ([H] Key) */}
+      {showControlsGuide && (
+        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Controls Key Guide Modal">
+          <div className="tactical-panel flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#2C3542] bg-[#10141A] px-5 py-3.5">
+              <div>
+                <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">Controls &amp; Key Guide</h2>
+                <p className="font-mono text-xs text-[#8F9AA8]">Complete Keyboard, Mouse &amp; Combat Reference</p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={onToggleControls} aria-label="Close Controls Guide">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="overflow-y-auto p-5">
+              <ControlsGuidePanel />
+            </div>
           </div>
         </div>
       )}

@@ -62,6 +62,7 @@ export function CharacterModel({
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        child.frustumCulled = false;
         if (child.material) {
           child.material = child.material.clone();
           if (isHostile) {
@@ -91,19 +92,20 @@ export function CharacterModel({
     const mixer = new THREE.AnimationMixer(clonedScene);
     mixerRef.current = mixer;
 
-    const allClips = [
-      ...(gltf.animations || []),
+    const nativeClips = (gltf.animations || []).map((c) => ({ clip: c, isNative: true }));
+    const donorClips = [
       ...(soldierAnimGltf.animations || []),
       ...(xbotAnimGltf.animations || []),
-    ];
+    ].map((c) => ({ clip: c, isNative: false }));
 
     const byName = {};
-    for (const clip of allClips) {
+    for (const { clip, isNative } of [...nativeClips, ...donorClips]) {
       const key = clip.name.toLowerCase();
       if (!byName[key]) {
-        // Filter tracks that exist in clonedScene to avoid Three warnings on height/hand extras
+        // Strip Hips transforms & all .position tracks from foreign donor clips so differing up-axes never flip Hips upside down
         const filteredTracks = clip.tracks.filter((tr) => {
-          const boneName = tr.name.split(".")[0];
+          const [boneName, prop] = tr.name.split(".");
+          if (!isNative && (prop === "position" || /hips/i.test(boneName))) return false;
           return Boolean(clonedScene.getObjectByName(boneName));
         });
         if (filteredTracks.length > 0) {

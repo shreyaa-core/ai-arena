@@ -98,10 +98,10 @@ function AlleyLandingStage({ loadout }) {
       ))}
 
       {/* Over-the-Shoulder Armed 3D Operator Wearing Backpack, Helmet & Rifle */}
-      <group ref={opRef} position={[-0.7, 0.02, 1.2]} rotation={[0, Math.PI, 0]}>
+      <group ref={opRef} position={[-0.55, 0.0, 0.8]} rotation={[0, Math.PI, 0]}>
         <CharacterModel
           archetype={loadout.characterArchetype}
-          animState="aim"
+          animState="walk"
           outfitHex={outfit.primaryHex}
           accentHex={outfit.accentHex}
           weaponId={loadout.primaryWeaponId}
@@ -118,7 +118,7 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high" }) {
   return (
     <div className="absolute inset-0">
       <Canvas shadows={graphicsPreset !== "low"} dpr={dpr} gl={{ antialias: graphicsPreset !== "low" }}>
-        <PerspectiveCamera makeDefault position={[-0.15, 1.52, 3.65]} fov={48} />
+        <PerspectiveCamera makeDefault position={[0.25, 1.58, 3.35]} fov={46} />
         <Suspense fallback={null}>
           <AlleyLandingStage loadout={loadout} />
         </Suspense>
@@ -126,10 +126,10 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high" }) {
           enablePan={false}
           enableZoom={true}
           minDistance={2.2}
-          maxDistance={5.5}
-          minPolarAngle={Math.PI * 0.32}
-          maxPolarAngle={Math.PI * 0.52}
-          target={[-0.35, 1.3, -6]}
+          maxDistance={6.5}
+          minPolarAngle={Math.PI * 0.28}
+          maxPolarAngle={Math.PI * 0.54}
+          target={[-0.25, 1.15, -0.6]}
         />
       </Canvas>
     </div>

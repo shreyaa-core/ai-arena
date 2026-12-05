@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target, Terminal } from "lucide-react";
+import React from "react";
+import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target } from "lucide-react";
 import { CHARACTER_ARCHETYPES, GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
 import { useGame } from "../../context/GameContext.jsx";
 import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
@@ -30,14 +30,6 @@ class ViewportErrorBoundary extends React.Component {
   }
 }
 
-const MATRIX_ROWS = [
-  "1 8 0 7 9 1 0 2 4 2 4 2 5 9 3",
-  "7 7 9 8 2 9 7 1 9 7 4 8 8 1 4",
-  "3 9 0 0 M C K E N N [E] 8 5 6 3",
-  "7 3 1 9 6 1 0 0 4 1 4 0 2 3 1",
-  "4 1 7 1 5 3 0 3 7 2 8 9 7 0 6",
-];
-
 export function LobbyScreen() {
   const {
     profile,
@@ -50,8 +42,6 @@ export function LobbyScreen() {
     launchMatch,
     multiplayerRoom,
   } = useGame();
-
-  const [highlightRow, setHighlightRow] = useState(2);
 
   const currentMode = GAME_MODES.find((m) => m.id === selectedMode) || GAME_MODES[0];
   const weapon = weaponById(loadout.primaryWeaponId);
@@ -123,61 +113,6 @@ export function LobbyScreen() {
             </button>
           </div>
         </header>
-
-        {/* Right-Side Featured In-World CRT Restricted Area Terminal (Reference Landing Panel) */}
-        <div className="my-auto flex items-center justify-between gap-6">
-          {/* Left Callout Tag over Live Third-Person Gameplay */}
-          <div className="hidden max-w-xs border-l-2 border-[#D99B26] bg-[#0D1014]/75 px-4 py-3 md:block">
-            <div className="font-mono text-[11px] uppercase tracking-widest text-[#D99B26]">
-              Actual Third-Person Gameplay
-            </div>
-            <p className="mt-1 text-xs leading-relaxed text-[#E2E8F0]">
-              Movement, exploration, combat and mission objectives across Sector Zero Outpost.
-            </p>
-          </div>
-
-          {/* Right Compact Restricted Area Terminal Display */}
-          <div className="pointer-events-auto hidden w-80 border-4 border-[#59626C] bg-[#2D333B] p-1.5 shadow-2xl lg:block">
-            <div className="mb-1 flex items-center justify-between bg-[#1C2127] px-2 py-0.5 font-mono text-[10px]">
-              <span className="bg-[#9E2424] px-1.5 py-0.5 font-bold uppercase text-white">RESTRICTED AREA</span>
-              <span className="text-[#9AA5B4]">INTEGRATED AI CHALLENGE</span>
-            </div>
-            <div
-              className="border border-[#166D6B] bg-[#061D22] p-2.5 font-mono text-[11px] text-[#5EEAD4]"
-              style={{
-                backgroundImage:
-                  "linear-gradient(rgba(22, 145, 140, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(22, 145, 140, 0.08) 1px, transparent 1px)",
-                backgroundSize: "14px 14px",
-              }}
-            >
-              <div className="mb-1.5 flex items-center justify-between border-b border-[#145858] pb-1 text-[10px]">
-                <span className="flex items-center gap-1 text-[#EAB308]">
-                  <Terminal className="h-3 w-3" /> CLEARANCE MATRIX
-                </span>
-                <span>UNLOCK TASK</span>
-              </div>
-              <div className="space-y-0.5">
-                {MATRIX_ROWS.map((row, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setHighlightRow(idx)}
-                    className={`block w-full px-1.5 py-0.5 text-center tracking-widest ${
-                      highlightRow === idx
-                        ? "border border-[#EAB308] bg-[#EAB308]/15 font-bold text-[#FEF08A]"
-                        : "text-[#5EEAD4]/75 hover:text-[#CCFBF1]"
-                    }`}
-                  >
-                    {row}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 border-t border-[#145858] pt-1.5 text-[10px] text-[#99F6E4]">
-                Solve tactical AI efficiency questions directly at in-world field terminals to authorize equipment, doors &amp; extraction.
-              </p>
-            </div>
-          </div>
-        </div>
 
         {/* Lower Left Loadout Readout, Center Roster Strip & Lower Right Mode Selector + Play */}
         <div className="mt-auto flex flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-end">

@@ -21,7 +21,7 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
     expect(male.gender).toBe("Male");
     expect(male.modelUrl).toBe("/assets/models/HumanMale.glb");
     expect(female.gender).toBe("Female");
-    expect(female.modelUrl).toBe("/assets/models/Soldier.glb");
+    expect(female.modelUrl).toBe("/assets/models/HumanFemale.glb");
   });
 
   it("includes balanced non-pay-to-win loadout gear and starter items at 0 credits", () => {

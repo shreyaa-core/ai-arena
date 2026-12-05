@@ -64,8 +64,8 @@ export const CHARACTER_ARCHETYPES = [
     name: "Aria Sato",
     gender: "Female",
     role: "Tactical Sentinel",
-    modelUrl: "/assets/models/Soldier.glb",
-    scale: 0.94,
+    modelUrl: "/assets/models/HumanFemale.glb",
+    scale: 1.0,
     basePrimary: "#2B3542",
   },
 ];

@@ -37,6 +37,7 @@ const DEFAULT_SETTINGS = {
     interact: "KeyE",
     reload: "KeyR",
     shoot: "KeyF",
+    scope: "KeyV",
     switchWeapon: "KeyQ",
     punch: "KeyP",
     kick: "KeyK",

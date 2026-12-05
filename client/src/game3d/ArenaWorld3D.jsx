@@ -140,6 +140,7 @@ function ArenaSimulation({
   const bodyYawRef = useRef(0);
   const pitchRef = useRef(0.18);
   const aimingRef = useRef(false);
+  const scopedToggleRef = useRef(false);
   const shootingRef = useRef(false);
   const animStateRef = useRef("idle");
   const triggerMeleeRef = useRef(null);
@@ -241,6 +242,11 @@ function ArenaSimulation({
       kick: () => triggerMeleeRef.current?.("kick"),
       fireShot: () => fireSingleShotRef.current?.(),
       reloadMag: () => reloadRef.current?.(),
+      toggleScope: () => {
+        scopedToggleRef.current = !scopedToggleRef.current;
+        gameStateRef.current.hudTimer = 0;
+        playClick();
+      },
       switchWeapon: (slotIdx) => switchWeaponRef.current?.(slotIdx),
       interactOrClaim: () => interactRef.current?.(),
     };
@@ -262,6 +268,7 @@ function ArenaSimulation({
         const punchKey = kb.punch || MELEE_MOVES.punch.keyCode;
         const kickKey = kb.kick || MELEE_MOVES.kick.keyCode;
         const switchKey = kb.switchWeapon || "KeyQ";
+        const scopeKey = kb.scope || "KeyV";
         const keyLower = (e.key || "").toLowerCase();
         const slots = arsenalIdsRef.current;
 
@@ -271,6 +278,11 @@ function ArenaSimulation({
           switchWeaponRef.current?.(1);
         } else if (e.code === "Digit3" || e.key === "3") {
           switchWeaponRef.current?.(2);
+        } else if (e.code === scopeKey || (scopeKey === "KeyV" && keyLower === "v")) {
+          e.preventDefault();
+          scopedToggleRef.current = !scopedToggleRef.current;
+          gameStateRef.current.hudTimer = 0;
+          playClick();
         } else if (e.code === switchKey || (switchKey === "KeyQ" && keyLower === "q")) {
           e.preventDefault();
           if (slots.length > 0) switchWeaponRef.current?.((activeSlotRef.current + 1) % slots.length);
@@ -394,9 +406,11 @@ function ArenaSimulation({
       playGunshot(weapon.damage >= 45 || weapon.kind === "shotgun");
       setPlayerShootingVisual(true);
 
+      const isScopedNow = aimingRef.current || scopedToggleRef.current;
+      const effectiveWeapon = isScopedNow ? { ...weapon, spread: weapon.spread * 0.35 } : weapon;
       const muzzleOrigin = new THREE.Vector3(pos.x, pos.y + (isCrouch ? 1.0 : 1.42), pos.z);
       const { tracers: shotTracers, hits } = evaluateWeaponShot({
-        weapon,
+        weapon: effectiveWeapon,
         origin: muzzleOrigin,
         yaw: yawRef.current,
         pitch: pitchRef.current,
@@ -717,10 +731,23 @@ function ArenaSimulation({
     if (!rigidRef.current) return;
     const pos = rigidRef.current.translation();
 
-    // Close over-the-right-shoulder third-person camera framing (Reference Panel 3 style)
-    const camDist = aimingRef.current ? 1.85 : 3.25;
-    const camHeight = aimingRef.current ? 1.54 : 1.78;
-    const shoulderOffset = aimingRef.current ? 0.68 : 0.6;
+    // Close over-the-right-shoulder third-person camera framing + smooth tactical Scope FOV zoom
+    const isScopedNow = aimingRef.current || scopedToggleRef.current;
+    const targetFov = isScopedNow
+      ? weapon.kind === "marksman"
+        ? 32
+        : weapon.kind === "rifle"
+          ? 46
+          : 54
+      : 72;
+    if (Math.abs(camera.fov - targetFov) > 0.15) {
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.25);
+      camera.updateProjectionMatrix();
+    }
+
+    const camDist = isScopedNow ? 1.45 : 3.25;
+    const camHeight = isScopedNow ? 1.54 : 1.78;
+    const shoulderOffset = isScopedNow ? 0.5 : 0.6;
     const targetCamPos = new THREE.Vector3(
       pos.x + Math.sin(yawRef.current) * camDist + Math.cos(yawRef.current) * shoulderOffset,
       pos.y + camHeight + Math.sin(pitchRef.current) * 1.9,
@@ -751,8 +778,8 @@ function ArenaSimulation({
     if (k[settings.keybindings?.left || "KeyA"]) moveDir.sub(right);
 
     const isCrouch = Boolean(k[settings.keybindings?.crouch || "KeyC"]);
-    const isSprint = Boolean(k[settings.keybindings?.sprint || "ShiftLeft"]) && !isCrouch && !aimingRef.current;
-    const moveSpeed = isCrouch ? 3.4 : isSprint ? 8.8 : aimingRef.current ? 4.4 : 6.0;
+    const isSprint = Boolean(k[settings.keybindings?.sprint || "ShiftLeft"]) && !isCrouch && !isScopedNow;
+    const moveSpeed = isCrouch ? 3.4 : isSprint ? 8.8 : isScopedNow ? 4.2 : 6.0;
 
     const curVel = rigidRef.current.linvel();
     let vx = 0;
@@ -786,7 +813,7 @@ function ArenaSimulation({
     }
 
     // Face movement direction naturally when walking/running; face crosshair aim when aiming/firing/melee
-    const combatFacing = aimingRef.current || isFiringNow || now < gs.meleeUntil;
+    const combatFacing = isScopedNow || isFiringNow || now < gs.meleeUntil;
     const targetBodyYaw =
       !combatFacing && moveDir.lengthSq() > 0.001
         ? Math.atan2(moveDir.x, moveDir.z)
@@ -807,7 +834,7 @@ function ArenaSimulation({
     else if (isCrouch) nextAnim = "crouch";
     else if (moveDir.lengthSq() > 0.01) nextAnim = isSprint ? "sprint" : "run";
     else if (isFiringNow) nextAnim = "shoot";
-    else if (aimingRef.current) nextAnim = "aim";
+    else if (isScopedNow) nextAnim = "aim";
 
     if (nextAnim !== animStateRef.current) {
       animStateRef.current = nextAnim;
@@ -996,6 +1023,9 @@ function ArenaSimulation({
           const st = ammoByWeaponRef.current[id] || { mag: def.magSize, reserve: def.reserveMax };
           return { id, slot: idx + 1, name: def.name, kind: def.kind, mag: st.mag, reserve: st.reserve };
         }),
+        scoped: isScopedNow,
+        scopeZoomLabel:
+          weapon.kind === "marksman" ? "2.4x SNIPER" : weapon.kind === "rifle" ? "1.6x OPTIC" : "1.3x REFLEX",
         lootBanner: gs.lastLootBanner && now - gs.lastLootBanner.at < 2400 ? gs.lastLootBanner.text : null,
         meleeAction: gs.lastMeleeEvent && now - gs.lastMeleeEvent.at < 850 ? gs.lastMeleeEvent : null,
       });
@@ -1046,7 +1076,7 @@ function ArenaSimulation({
           outfitHex={outfit.primaryHex}
           accentHex={outfit.accentHex}
           weaponId={activeWeaponId}
-          isAiming={aimingRef.current}
+          isAiming={Boolean(aimingRef.current || scopedToggleRef.current)}
           isShooting={playerShootingVisual}
         />
       </group>

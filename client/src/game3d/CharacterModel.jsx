@@ -403,12 +403,45 @@ export function CharacterModel({
               <meshStandardMaterial color="#5C4028" roughness={0.75} />
             </mesh>
           )}
-          {/* Precision Sniper Scope for Marksman Rifle */}
-          {weapon.kind === "marksman" && (
-            <mesh position={[0, 0.062, -0.04]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.018, 0.02, 0.26, 10]} />
-              <meshStandardMaterial color="#11161C" metalness={0.8} roughness={0.25} />
+          {/* Top Optical Scopes & Sights mounted per weapon type */}
+          {weapon.kind === "marksman" ? (
+            <group position={[0, 0.064, -0.04]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+                <cylinderGeometry args={[0.02, 0.024, 0.3, 12]} />
+                <meshStandardMaterial color="#0F172A" metalness={0.85} roughness={0.22} />
+              </mesh>
+              <mesh position={[0, 0, -0.15]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.022, 0.022, 0.02, 10]} />
+                <meshBasicMaterial color="#38BDF8" />
+              </mesh>
+            </group>
+          ) : weapon.kind === "rifle" ? (
+            <group position={[0, 0.058, -0.02]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+                <cylinderGeometry args={[0.016, 0.018, 0.16, 10]} />
+                <meshStandardMaterial color="#11161C" metalness={0.82} roughness={0.25} />
+              </mesh>
+              <mesh position={[0, 0, -0.082]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.014, 0.014, 0.014, 8]} />
+                <meshBasicMaterial color="#38BDF8" />
+              </mesh>
+            </group>
+          ) : weapon.kind === "pistol" ? (
+            <mesh position={[0, 0.036, -0.02]} castShadow>
+              <boxGeometry args={[0.02, 0.018, 0.04]} />
+              <meshStandardMaterial color="#181C22" metalness={0.75} roughness={0.3} />
             </mesh>
+          ) : (
+            <group position={[0, 0.056, -0.02]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.028, 0.028, 0.075]} />
+                <meshStandardMaterial color="#11161C" metalness={0.8} roughness={0.28} />
+              </mesh>
+              <mesh position={[0, 0.002, -0.04]}>
+                <sphereGeometry args={[0.009, 6, 6]} />
+                <meshBasicMaterial color="#EF4444" />
+              </mesh>
+            </group>
           )}
           {/* Vertical foregrip for SMG */}
           {weapon.kind === "smg" && (

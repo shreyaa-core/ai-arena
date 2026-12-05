@@ -79,6 +79,7 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByLabelText(/Tactical Mini-Map/i)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Weapon Slots/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[F\] Shoot/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /\[V\] Scope/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[P\] Punch/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[K\] Kick/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[R\] Reload/i })).toBeInTheDocument();

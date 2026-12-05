@@ -320,6 +320,7 @@ export function ArenaMatchContainer() {
           onMeleeAction={(kind) => combatActionsRef.current?.[kind]?.()}
           onFireAction={() => combatActionsRef.current?.fireShot?.()}
           onReloadAction={() => combatActionsRef.current?.reloadMag?.()}
+          onToggleScope={() => combatActionsRef.current?.toggleScope?.()}
           onSelectWeapon={(slotIdx) => combatActionsRef.current?.switchWeapon?.(slotIdx)}
           onExitMatch={() => {
             setMultiplayerRoom(null);

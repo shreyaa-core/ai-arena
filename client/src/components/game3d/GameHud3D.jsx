@@ -158,6 +158,7 @@ export function GameHud3D({
   onMeleeAction,
   onFireAction,
   onReloadAction,
+  onToggleScope,
   onSelectWeapon,
   onExitMatch,
   showInventory,
@@ -265,10 +266,25 @@ export function GameHud3D({
         </div>
       </div>
 
-      {/* Center Reticle + Melee Status + Interaction Prompt */}
+      {/* Center Reticle + Tactical Optic Scope Overlay + Melee Status + Interaction Prompt */}
       <div className="pointer-events-none flex flex-col items-center justify-center">
-        <div className="relative flex h-8 w-8 items-center justify-center">
-          <Crosshair className={`h-5 w-5 ${hitmarkerVisible ? "text-[#F59E0B]" : "text-white/75"}`} />
+        {hud.scoped && (
+          <div
+            data-testid="scope-overlay"
+            className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center"
+          >
+            <div className="relative flex h-64 w-64 items-center justify-center rounded-full border-2 border-[#38BDF8]/80 bg-[#070B10]/20 shadow-[0_0_0_9999px_rgba(7,10,14,0.45)]">
+              <div className="absolute h-px w-full bg-[#38BDF8]/55" />
+              <div className="absolute h-full w-px bg-[#38BDF8]/55" />
+              <div className="h-10 w-10 rounded-full border border-[#38BDF8]/70" />
+              <span className="absolute bottom-3 border border-[#38BDF8]/60 bg-[#0D131A]/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#7DD3FC]">
+                {hud.scopeZoomLabel || "1.6x OPTIC"}
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="relative z-30 flex h-8 w-8 items-center justify-center">
+          <Crosshair className={`h-5 w-5 ${hitmarkerVisible ? "text-[#F59E0B]" : hud.scoped ? "text-[#EF4444]" : "text-white/75"}`} />
         </div>
         {hud.meleeAction && (
           <div
@@ -377,6 +393,17 @@ export function GameHud3D({
           <div className="pointer-events-auto mt-1.5 flex justify-end gap-1.5">
             <button
               type="button"
+              onClick={() => onToggleScope?.()}
+              className={`border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                hud.scoped
+                  ? "border-[#38BDF8] bg-[#16324A] text-white"
+                  : "border-[#38BDF8]/60 bg-[#141920] text-[#7DD3FC] hover:bg-[#192836]"
+              }`}
+            >
+              [V] Scope
+            </button>
+            <button
+              type="button"
               onClick={() => onFireAction?.()}
               className="border border-[#FBBF24]/70 bg-[#251E10] px-2 py-0.5 font-mono text-[10px] uppercase text-[#FDE047] hover:bg-[#3A2E14]"
             >
@@ -404,7 +431,7 @@ export function GameHud3D({
               [R] Reload
             </button>
           </div>
-          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB / F Shoot · 1-3 / Q Gun · R Refill · E Loot / Treasure · M Map</div>
+          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB / F Shoot · RMB / V Scope · 1-3 / Q Gun · R Refill · E Loot</div>
         </div>
       </div>
 

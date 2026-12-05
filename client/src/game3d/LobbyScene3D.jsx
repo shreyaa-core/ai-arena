@@ -121,6 +121,7 @@ function AlleyLandingStage({ loadout }) {
         <CharacterModel
           archetype={loadout.characterArchetype}
           animState="idle"
+          skinTone={loadout.skinTone}
           outfitHex={outfit.primaryHex}
           accentHex={outfit.accentHex}
           weaponId={loadout.primaryWeaponId}

@@ -5,12 +5,15 @@ import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { weaponById } from "../data/armory.js";
 
+useGLTF.preload("/assets/models/HumanMale.glb");
 useGLTF.preload("/assets/models/Soldier.glb");
-useGLTF.preload("/assets/models/Michelle.glb");
-useGLTF.preload("/assets/models/Xbot.glb");
+useGLTF.preload("/assets/models/RpmIdle.glb");
+useGLTF.preload("/assets/models/RpmWalk.glb");
+useGLTF.preload("/assets/models/RpmRun.glb");
 
 const _axisX = new THREE.Vector3(1, 0, 0);
 const _axisY = new THREE.Vector3(0, 1, 0);
+const _axisZ = new THREE.Vector3(0, 0, 1);
 const _vWorldAxis = new THREE.Vector3();
 const _qGroupWorld = new THREE.Quaternion();
 const _qParentWorld = new THREE.Quaternion();
@@ -42,6 +45,7 @@ export function CharacterModel({
   archetype = "male-operator",
   animState = "idle",
   aimPitch = 0,
+  skinTone = "#D6A582",
   outfitHex = "#4A5842",
   accentHex = "#D99B26",
   weaponId = "weapon-mk18",
@@ -59,16 +63,14 @@ export function CharacterModel({
   const packMeshRef = useRef(null);
   const helmetMeshRef = useRef(null);
 
-  const modelUrl =
-    archetype === "female-sentinel"
-      ? "/assets/models/Michelle.glb"
-      : isHostile
-        ? "/assets/models/Xbot.glb"
-        : "/assets/models/Soldier.glb";
+  const usesSoldierModel = isHostile || archetype === "female-sentinel";
+  const modelUrl = usesSoldierModel ? "/assets/models/Soldier.glb" : "/assets/models/HumanMale.glb";
 
   const gltf = useGLTF(modelUrl);
-  const xbotAnimGltf = useGLTF("/assets/models/Xbot.glb");
   const soldierAnimGltf = useGLTF("/assets/models/Soldier.glb");
+  const rpmIdleGltf = useGLTF("/assets/models/RpmIdle.glb");
+  const rpmWalkGltf = useGLTF("/assets/models/RpmWalk.glb");
+  const rpmRunGltf = useGLTF("/assets/models/RpmRun.glb");
 
   const {
     clonedScene,
@@ -108,14 +110,26 @@ export function CharacterModel({
         child.frustumCulled = false;
         if (child.material) {
           child.material = child.material.clone();
-          if (isHostile) {
-            if (/surface|alpha|body/i.test(child.name) || /body|vest|cloth/i.test(child.material.name || "")) {
-              child.material.color?.lerp(new THREE.Color("#6B2626"), 0.55);
+          const matName = child.material.name || "";
+          if (usesSoldierModel) {
+            if (isHostile) {
+              if (/body/i.test(matName) || /vanguard_mesh/i.test(child.name)) {
+                child.material.color?.lerp(new THREE.Color("#6B2626"), 0.55);
+              } else {
+                child.material.color?.lerp(new THREE.Color("#2A2F38"), 0.4);
+              }
             } else {
-              child.material.color?.lerp(new THREE.Color("#2A2F38"), 0.4);
+              child.material.color?.lerp(new THREE.Color(outfitHex), 0.35);
             }
-          } else if (archetype === "male-operator") {
-            child.material.color?.lerp(new THREE.Color(outfitHex), 0.35);
+          } else {
+            // Normal Human (Ready Player Me) realistic tactical material tinting per body part
+            if (/Outfit_Top/i.test(matName)) {
+              child.material.color?.lerp(new THREE.Color(outfitHex), 0.65);
+            } else if (/Headwear/i.test(matName)) {
+              child.material.color?.lerp(new THREE.Color("#262D36"), 0.7);
+            } else if (/Skin/i.test(matName)) {
+              child.material.color?.lerp(new THREE.Color(skinTone), 0.25);
+            }
           }
         }
       }
@@ -132,34 +146,35 @@ export function CharacterModel({
       rightLegBone: rLeg,
       headBone: head,
     };
-  }, [gltf.scene, archetype, outfitHex, isHostile]);
+  }, [gltf.scene, usesSoldierModel, outfitHex, skinTone, isHostile]);
 
-  // Build unified Mixamo skeletal AnimationMixer combining Soldier + Xbot clips cleanly
+  // Build skeletal AnimationMixer with matching human mocap clips (RPM for HumanMale, Soldier clips for Soldier)
   useEffect(() => {
     const mixer = new THREE.AnimationMixer(clonedScene);
     mixerRef.current = mixer;
 
-    const nativeClips = (gltf.animations || []).map((c) => ({ clip: c, isNative: true }));
-    const donorClips = [
-      ...(soldierAnimGltf.animations || []),
-      ...(xbotAnimGltf.animations || []),
-    ].map((c) => ({ clip: c, isNative: false }));
-
     const byName = {};
-    for (const { clip, isNative } of [...nativeClips, ...donorClips]) {
-      const key = clip.name.toLowerCase();
-      if (!byName[key]) {
-        // Strip Hips transforms & all .position tracks from foreign donor clips so differing up-axes never flip Hips upside down
-        const filteredTracks = clip.tracks.filter((tr) => {
-          const [boneName, prop] = tr.name.split(".");
-          if (!isNative && (prop === "position" || /hips/i.test(boneName))) return false;
-          return Boolean(clonedScene.getObjectByName(boneName));
-        });
-        if (filteredTracks.length > 0) {
-          const boundClip = new THREE.AnimationClip(clip.name, clip.duration, filteredTracks);
-          byName[key] = mixer.clipAction(boundClip);
-        }
+    const bindClip = (clip, targetName, stripPositions = true) => {
+      if (!clip || byName[targetName]) return;
+      const filteredTracks = clip.tracks.filter((tr) => {
+        const [boneName, prop] = tr.name.split(".");
+        if (stripPositions && prop === "position") return false;
+        return Boolean(clonedScene.getObjectByName(boneName));
+      });
+      if (filteredTracks.length > 0) {
+        const boundClip = new THREE.AnimationClip(targetName, clip.duration, filteredTracks);
+        byName[targetName] = mixer.clipAction(boundClip);
       }
+    };
+
+    if (usesSoldierModel) {
+      for (const clip of [...(gltf.animations || []), ...(soldierAnimGltf.animations || [])]) {
+        bindClip(clip, clip.name.toLowerCase(), false);
+      }
+    } else {
+      bindClip(rpmIdleGltf.animations?.[0], "idle", true);
+      bindClip(rpmWalkGltf.animations?.[0], "walk", true);
+      bindClip(rpmRunGltf.animations?.[0], "run", true);
     }
 
     actionsRef.current = byName;
@@ -173,7 +188,7 @@ export function CharacterModel({
       mixer.stopAllAction();
       mixer.uncacheRoot(clonedScene);
     };
-  }, [clonedScene, gltf.animations, soldierAnimGltf.animations, xbotAnimGltf.animations]);
+  }, [clonedScene, usesSoldierModel, gltf.animations, soldierAnimGltf.animations, rpmIdleGltf.animations, rpmWalkGltf.animations, rpmRunGltf.animations]);
 
   // Cross-fade skeletal animation clip smoothly whenever animState changes
   useEffect(() => {
@@ -229,24 +244,28 @@ export function CharacterModel({
     const stepDt = Math.min(delta, 0.05);
     if (animState === "punch" || animState === "kick") {
       meleeClockRef.current += stepDt;
-      const dur = animState === "kick" ? 0.42 : 0.34;
-      const phase = Math.sin(Math.min(1, meleeClockRef.current / dur) * Math.PI);
+      const dur = animState === "kick" ? 0.44 : 0.36;
+      const tNorm = Math.min(1, meleeClockRef.current / dur);
+      // Fast snap-out (0..0.22), solid full-extension hold (0.22..0.76), crisp retract (0.76..1.0)
+      const phase =
+        tNorm < 0.22 ? tNorm / 0.22 : tNorm < 0.76 ? 1.0 : Math.max(0, (1 - tNorm) / 0.24);
       if (groupRef.current) {
         groupRef.current.updateWorldMatrix(true, true);
         if (animState === "punch") {
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, 0.28 * phase);
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, -0.72 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -1.78 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisY, 0.35 * phase);
-          applyCharSpaceBoneRotation(leftForeArmBone, groupRef.current, _axisX, -0.22 * phase);
-          applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.58 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, 0.32 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, -0.78 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisZ, -0.58 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -1.72 * phase);
+          applyCharSpaceBoneRotation(leftForeArmBone, groupRef.current, _axisX, -0.18 * phase);
+          applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.62 * phase);
         } else {
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, -0.32 * phase);
-          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, 0.42 * phase);
-          applyCharSpaceBoneRotation(rightUpLegBone, groupRef.current, _axisX, -1.85 * phase);
-          applyCharSpaceBoneRotation(rightLegBone, groupRef.current, _axisX, 0.35 * phase);
-          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -0.68 * phase);
-          applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.52 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, -0.34 * phase);
+          applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, 0.44 * phase);
+          applyCharSpaceBoneRotation(rightUpLegBone, groupRef.current, _axisX, -1.96 * phase);
+          applyCharSpaceBoneRotation(rightLegBone, groupRef.current, _axisX, 0.24 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisZ, -0.32 * phase);
+          applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -0.72 * phase);
+          applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.55 * phase);
         }
       }
     } else {
@@ -292,12 +311,13 @@ export function CharacterModel({
     }
   });
 
-  // Soldier.glb naturally faces -Z; Michelle/Xbot face +Z -> align all to +Z forward cleanly
-  const modelFacingY = archetype === "male-operator" && !isHostile ? Math.PI : 0;
-  const packScale = archetype === "female-sentinel" ? 0.72 : 0.88;
+  // Soldier.glb faces -Z; HumanMale.glb already faces +Z -> align all cleanly to +Z
+  const modelFacingY = usesSoldierModel ? Math.PI : 0;
+  const packScale = archetype === "female-sentinel" ? 0.8 : 0.86;
+  const effectiveScale = archetype === "female-sentinel" && !isHostile ? scale * 0.94 : scale;
 
   return (
-    <group ref={groupRef} scale={scale}>
+    <group ref={groupRef} scale={effectiveScale}>
       <group rotation={[0, modelFacingY, 0]}>
         <primitive object={clonedScene} />
       </group>

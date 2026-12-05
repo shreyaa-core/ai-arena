@@ -1,5 +1,5 @@
-import React from "react";
-import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target } from "lucide-react";
+import React, { useState } from "react";
+import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target, Terminal } from "lucide-react";
 import { CHARACTER_ARCHETYPES, GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
 import { useGame } from "../../context/GameContext.jsx";
 import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
@@ -30,6 +30,14 @@ class ViewportErrorBoundary extends React.Component {
   }
 }
 
+const MATRIX_ROWS = [
+  "1 8 0 7 9 1 0 2 4 2 4 2 5 9 3",
+  "7 7 9 8 2 9 7 1 9 7 4 8 8 1 4",
+  "3 9 0 0 M C K E N N [E] 8 5 6 3",
+  "7 3 1 9 6 1 0 0 4 1 4 0 2 3 1",
+  "4 1 7 1 5 3 0 3 7 2 8 9 7 0 6",
+];
+
 export function LobbyScreen() {
   const {
     profile,
@@ -42,6 +50,8 @@ export function LobbyScreen() {
     launchMatch,
     multiplayerRoom,
   } = useGame();
+
+  const [highlightRow, setHighlightRow] = useState(2);
 
   const currentMode = GAME_MODES.find((m) => m.id === selectedMode) || GAME_MODES[0];
   const weapon = weaponById(loadout.primaryWeaponId);
@@ -59,16 +69,16 @@ export function LobbyScreen() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014] text-[#E6EBF2]">
-      {/* Live Interactive 3D Character & Military Hangar Background */}
+      {/* Live Playable Third-Person 3D Outpost Alley Landing Viewport */}
       <ViewportErrorBoundary>
         <LobbyScene3D loadout={loadout} graphicsPreset={settings.graphicsPreset} />
       </ViewportErrorBoundary>
 
-      {/* Overlay UI Shell */}
+      {/* Landing Overlay UI Shell */}
       <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-5 md:p-7">
-        {/* Top Bar: Logo, Primary Navigation, Player Profile & Currency */}
-        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3340] bg-[#0D1014]/85 px-5 py-3">
-          <div className="flex items-center gap-6">
+        {/* Top Bar: Logo, Navigation, Profile & Currency */}
+        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3340] bg-[#0D1014]/88 px-5 py-3">
+          <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2.5">
               <Crosshair className="h-5 w-5 text-[#D99B26]" />
               <h1 className="font-display text-2xl font-bold uppercase tracking-[0.14em] text-white">
@@ -114,7 +124,62 @@ export function LobbyScreen() {
           </div>
         </header>
 
-        {/* Lower Left Loadout Readout, Center Operator Strip & Lower Right Mode Selector + Play */}
+        {/* Right-Side Featured In-World CRT Restricted Area Terminal (Reference Landing Panel) */}
+        <div className="my-auto flex items-center justify-between gap-6">
+          {/* Left Callout Tag over Live Third-Person Gameplay */}
+          <div className="hidden max-w-xs border-l-2 border-[#D99B26] bg-[#0D1014]/75 px-4 py-3 md:block">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-[#D99B26]">
+              Actual Third-Person Gameplay
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-[#E2E8F0]">
+              Movement, exploration, combat and mission objectives across Sector Zero Outpost.
+            </p>
+          </div>
+
+          {/* Right Compact Restricted Area Terminal Display */}
+          <div className="pointer-events-auto hidden w-80 border-4 border-[#59626C] bg-[#2D333B] p-1.5 shadow-2xl lg:block">
+            <div className="mb-1 flex items-center justify-between bg-[#1C2127] px-2 py-0.5 font-mono text-[10px]">
+              <span className="bg-[#9E2424] px-1.5 py-0.5 font-bold uppercase text-white">RESTRICTED AREA</span>
+              <span className="text-[#9AA5B4]">INTEGRATED AI CHALLENGE</span>
+            </div>
+            <div
+              className="border border-[#166D6B] bg-[#061D22] p-2.5 font-mono text-[11px] text-[#5EEAD4]"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(22, 145, 140, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(22, 145, 140, 0.08) 1px, transparent 1px)",
+                backgroundSize: "14px 14px",
+              }}
+            >
+              <div className="mb-1.5 flex items-center justify-between border-b border-[#145858] pb-1 text-[10px]">
+                <span className="flex items-center gap-1 text-[#EAB308]">
+                  <Terminal className="h-3 w-3" /> CLEARANCE MATRIX
+                </span>
+                <span>UNLOCK TASK</span>
+              </div>
+              <div className="space-y-0.5">
+                {MATRIX_ROWS.map((row, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setHighlightRow(idx)}
+                    className={`block w-full px-1.5 py-0.5 text-center tracking-widest ${
+                      highlightRow === idx
+                        ? "border border-[#EAB308] bg-[#EAB308]/15 font-bold text-[#FEF08A]"
+                        : "text-[#5EEAD4]/75 hover:text-[#CCFBF1]"
+                    }`}
+                  >
+                    {row}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 border-t border-[#145858] pt-1.5 text-[10px] text-[#99F6E4]">
+                Solve tactical AI efficiency questions directly at in-world field terminals to authorize equipment, doors &amp; extraction.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Lower Left Loadout Readout, Center Roster Strip & Lower Right Mode Selector + Play */}
         <div className="mt-auto flex flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-end">
           {/* Compact Equipped Operator Readout */}
           <div className="pointer-events-auto w-full max-w-xs border border-[#2B3440] bg-[#12171D]/90 p-3.5 text-xs">
@@ -138,7 +203,7 @@ export function LobbyScreen() {
             </div>
           </div>
 
-          {/* Squad Roster Selector Strip (Reference Panel 1 Style) */}
+          {/* Squad Roster Selector Strip */}
           <div className="pointer-events-auto hidden items-center gap-1.5 border border-[#2B3440] bg-[#10141A]/90 p-1.5 md:flex" role="group" aria-label="Quick Operator Roster">
             {CHARACTER_ARCHETYPES.map((op) => {
               const selected = loadout.characterArchetype === op.id;

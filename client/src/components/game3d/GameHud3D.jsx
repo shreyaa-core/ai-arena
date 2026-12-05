@@ -1,5 +1,7 @@
-import { Shield, Heart, Crosshair, Pause, Package, Compass, Target } from "lucide-react";
+import { useState } from "react";
+import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X } from "lucide-react";
 import { weaponById } from "../../data/armory.js";
+import { SettingsPanel } from "../lobby/LobbyModals.jsx";
 import { Button } from "../ui/button.jsx";
 
 function compassLabel(rad) {
@@ -30,6 +32,7 @@ export function GameHud3D({
   onExitMatch,
   showInventory,
 }) {
+  const [showInMatchSettings, setShowInMatchSettings] = useState(false);
   const weapon = weaponById(loadout.primaryWeaponId);
 
   return (
@@ -192,13 +195,36 @@ export function GameHud3D({
       )}
 
       {/* Pause Menu */}
-      {paused && !showInventory && (
+      {paused && !showInventory && !showInMatchSettings && (
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
           <div className="tactical-panel w-full max-w-sm space-y-3 p-5 text-center">
             <h2 className="font-display text-xl font-bold uppercase text-white">Deployment Paused</h2>
             <p className="font-mono text-xs text-[#8F9AA8]">Click anywhere in the arena to lock mouse aim.</p>
             <Button variant="hero" className="w-full" onClick={onTogglePause}>Resume Match</Button>
+            <Button variant="outline" className="w-full" onClick={() => setShowInMatchSettings(true)}>
+              <Settings className="h-4 w-4" /> Settings &amp; Avatars
+            </Button>
             <Button variant="destructive" className="w-full" onClick={onExitMatch}>Return to Lobby</Button>
+          </div>
+        </div>
+      )}
+
+      {/* In-Match Settings, Navigations & Live Avatar Switcher */}
+      {paused && showInMatchSettings && (
+        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
+          <div className="tactical-panel flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#2C3542] bg-[#10141A] px-5 py-3.5">
+              <div>
+                <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">Settings &amp; Avatars</h2>
+                <p className="font-mono text-xs text-[#8F9AA8]">All Navigations, Live Avatar Switcher, Audio &amp; Controls</p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setShowInMatchSettings(false)} aria-label="Close In-Match Settings">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="overflow-y-auto p-5">
+              <SettingsPanel inMatch={true} onClose={() => setShowInMatchSettings(false)} />
+            </div>
           </div>
         </div>
       )}

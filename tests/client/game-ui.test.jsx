@@ -50,6 +50,23 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
   });
 
+  it("shows all navigations and lets players change avatars directly inside Settings", async () => {
+    localStorage.clear();
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Settings/i }));
+
+    const navRegion = await screen.findByRole("region", { name: /All Navigations/i });
+    expect(navRegion).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Avatar Selection/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText(/Aria Sato \(Female\)/i));
+    expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
+
+    fireEvent.click(screen.getByRole("button", { name: /Lobby Hangar/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("deploys into 3D Solo Survival mode and renders minimal combat HUD controls", async () => {
     localStorage.clear();
     render(<App />);

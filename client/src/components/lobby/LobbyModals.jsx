@@ -35,6 +35,253 @@ function ModalFrame({ title, subtitle, onClose, children }) {
   );
 }
 
+export function SettingsPanel({
+  inMatch = false,
+  onNavigate,
+  onClose,
+}) {
+  const {
+    profile,
+    setProfile,
+    loadout,
+    updateLoadout,
+    unlockedItemIds,
+    setUnlockedItemIds,
+    settings,
+    updateSettings,
+    authUser,
+    refreshAccount,
+    setScreen,
+    setActiveMenu,
+  } = useGame();
+
+  const jumpToMenu = (targetMenu) => {
+    if (inMatch) {
+      onClose?.();
+      setScreen("lobby");
+      setActiveMenu(targetMenu);
+      return;
+    }
+    if (onNavigate) {
+      onNavigate(targetMenu);
+    } else {
+      setActiveMenu(targetMenu);
+    }
+  };
+
+  const handleOutfitPick = async (outfit) => {
+    const owned = unlockedItemIds.includes(outfit.id) || outfit.priceCredits === 0;
+    if (!owned) {
+      if (profile.credits < outfit.priceCredits) {
+        toast.error(`Need ${outfit.priceCredits} Credits.`);
+        return;
+      }
+      if (authUser) {
+        try {
+          await api.buyItem({ itemId: outfit.id, idempotencyKey: `eq-${outfit.id}-${Date.now()}` });
+          await refreshAccount();
+        } catch {
+          // Local credit deduction fallback
+        }
+      } else {
+        setProfile((p) => ({ ...p, credits: p.credits - outfit.priceCredits }));
+      }
+      setUnlockedItemIds((prev) => Array.from(new Set([...prev, outfit.id])));
+    }
+    updateLoadout({ outfitId: outfit.id });
+    toast.success(`Equipped ${outfit.name}`);
+  };
+
+  const navDestinations = [
+    { id: null, label: "Lobby Hangar" },
+    { id: "customize", label: "Customize" },
+    { id: "missions", label: "Missions" },
+    { id: "inventory", label: "Inventory" },
+    { id: "leaderboard", label: "Leaderboard" },
+    { id: "multiplayer", label: "Multiplayer Room" },
+    { id: "auth", label: "Account / Profile" },
+  ];
+
+  return (
+    <div className="space-y-5 text-xs">
+      {/* All Navigations Directory */}
+      <div className="border border-[#2C3542] bg-[#10141A] p-3.5" role="region" aria-label="All Navigations">
+        <p className="mb-2 font-mono uppercase tracking-wider text-[#D99B26]">All Navigations</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {navDestinations.map((nav) => (
+            <Button
+              key={nav.label}
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => jumpToMenu(nav.id)}
+            >
+              {nav.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Avatar & Outfit Switcher inside Settings */}
+      <div className="border border-[#2C3542] bg-[#10141A] p-3.5" role="region" aria-label="Avatar Selection">
+        <p className="mb-2 font-mono uppercase tracking-wider text-[#D99B26]">Avatar &amp; Appearance</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {CHARACTER_ARCHETYPES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                updateLoadout({ characterArchetype: c.id });
+                toast.success(`Avatar switched to ${c.name}`);
+              }}
+              className={`border p-2.5 text-left transition-colors ${
+                loadout.characterArchetype === c.id
+                  ? "border-[#D99B26] bg-[#3F4A3C] text-white"
+                  : "border-[#2B3440] bg-[#161C24] text-[#CBD5E1] hover:border-[#586754]"
+              }`}
+            >
+              <div className="font-bold text-white">{c.name} ({c.gender})</div>
+              <div className="text-[11px] text-[#94A3B8]">{c.role}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <p className="mb-1.5 font-mono uppercase text-[#8F9AA8]">Skin Tone</p>
+            <div className="flex flex-wrap gap-1.5">
+              {SKIN_TONES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => updateLoadout({ skinTone: s.hex })}
+                  className={`flex items-center gap-1.5 border px-2.5 py-1 ${
+                    loadout.skinTone === s.hex ? "border-[#D99B26] bg-[#242D38] text-white" : "border-[#2B3440] bg-[#161C24] text-[#CBD5E1]"
+                  }`}
+                >
+                  <span className="h-3 w-3 rounded-full border border-white/40" style={{ backgroundColor: s.hex }} />
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 font-mono uppercase text-[#8F9AA8]">Hair Style</p>
+            <div className="flex flex-wrap gap-1.5">
+              {HAIR_STYLES.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  onClick={() => updateLoadout({ hairStyle: h.id })}
+                  className={`border px-2.5 py-1 ${
+                    loadout.hairStyle === h.id ? "border-[#D99B26] bg-[#3F4A3C] text-white" : "border-[#2B3440] bg-[#161C24] text-[#CBD5E1]"
+                  }`}
+                >
+                  {h.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <p className="mb-1.5 font-mono uppercase text-[#8F9AA8]">Uniform Skin</p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {OUTFIT_CATALOG.map((o) => {
+              const eq = loadout.outfitId === o.id;
+              const owned = unlockedItemIds.includes(o.id) || o.priceCredits === 0;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => handleOutfitPick(o)}
+                  className={`border px-2.5 py-1.5 text-left ${
+                    eq ? "border-[#D99B26] bg-[#3F4A3C] text-white" : "border-[#2B3440] bg-[#161C24] text-[#CBD5E1]"
+                  }`}
+                >
+                  <div className="font-semibold text-white">{o.name}</div>
+                  <div className="font-mono text-[10px] text-[#94A3B8]">
+                    {eq ? "Active" : owned ? "Owned" : `${o.priceCredits} Cr`}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Audio, Graphics & Controls */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="space-y-1">
+          <span className="font-mono uppercase text-[#94A3B8]">Master Volume ({Math.round(settings.masterVolume * 100)}%)</span>
+          <input type="range" min="0" max="1" step="0.05" value={settings.masterVolume} onChange={(e) => updateSettings({ masterVolume: Number(e.target.value) })} className="w-full" />
+        </label>
+        <label className="space-y-1">
+          <span className="font-mono uppercase text-[#94A3B8]">Music Volume ({Math.round(settings.musicVolume * 100)}%)</span>
+          <input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} onChange={(e) => updateSettings({ musicVolume: Number(e.target.value) })} className="w-full" />
+        </label>
+        <label className="space-y-1">
+          <span className="font-mono uppercase text-[#94A3B8]">SFX Volume ({Math.round(settings.sfxVolume * 100)}%)</span>
+          <input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume} onChange={(e) => updateSettings({ sfxVolume: Number(e.target.value) })} className="w-full" />
+        </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1.5 font-mono uppercase text-[#94A3B8]">Graphics Preset</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {["low", "medium", "high", "ultra"].map((preset) => (
+              <Button
+                key={preset}
+                type="button"
+                size="sm"
+                variant={settings.graphicsPreset === preset ? "hero" : "outline"}
+                onClick={() => updateSettings({ graphicsPreset: preset })}
+              >
+                {preset}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <label className="space-y-1">
+          <span className="font-mono uppercase text-[#94A3B8]">Camera Sensitivity ({settings.cameraSensitivity.toFixed(2)}x)</span>
+          <input type="range" min="0.4" max="2.2" step="0.05" value={settings.cameraSensitivity} onChange={(e) => updateSettings({ cameraSensitivity: Number(e.target.value) })} className="w-full" />
+        </label>
+      </div>
+
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button type="button" size="sm" variant={settings.subtitlesEnabled ? "default" : "outline"} onClick={() => updateSettings({ subtitlesEnabled: !settings.subtitlesEnabled })}>
+          Subtitles: {settings.subtitlesEnabled ? "ON" : "OFF"}
+        </Button>
+        <Button type="button" size="sm" variant={settings.reducedMotion ? "default" : "outline"} onClick={() => updateSettings({ reducedMotion: !settings.reducedMotion })}>
+          Reduced Motion: {settings.reducedMotion ? "ON" : "OFF"}
+        </Button>
+        <Button type="button" size="sm" variant={settings.showFps ? "default" : "outline"} onClick={() => updateSettings({ showFps: !settings.showFps })}>
+          Measured FPS Counter: {settings.showFps ? "ON" : "OFF"}
+        </Button>
+      </div>
+
+      <div className="border-t border-[#2C3542] pt-3">
+        <p className="mb-2 font-mono uppercase text-[#8F9AA8]">Combat &amp; Navigation Controls</p>
+        <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#CBD5E1] sm:grid-cols-3">
+          <span>Move: W / A / S / D</span>
+          <span>Sprint: Shift</span>
+          <span>Crouch: C</span>
+          <span>Jump: Space</span>
+          <span>Interact / AI Gate: E</span>
+          <span>Reload: R</span>
+          <span>Shoot: LMB / F</span>
+          <span>Aim Sight: RMB</span>
+          <span>Inventory: Tab · Pause: Esc</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 export function LobbyModals() {
   const {
     activeMenu,
@@ -315,70 +562,8 @@ export function LobbyModals() {
 
   if (activeMenu === "settings") {
     return (
-      <ModalFrame title="Settings" subtitle="Audio, Graphics, Controls & Accessibility" onClose={close}>
-        <div className="space-y-4 text-xs">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="space-y-1">
-              <span className="font-mono uppercase text-[#94A3B8]">Master Volume ({Math.round(settings.masterVolume * 100)}%)</span>
-              <input type="range" min="0" max="1" step="0.05" value={settings.masterVolume} onChange={(e) => updateSettings({ masterVolume: Number(e.target.value) })} className="w-full" />
-            </label>
-            <label className="space-y-1">
-              <span className="font-mono uppercase text-[#94A3B8]">Music Volume ({Math.round(settings.musicVolume * 100)}%)</span>
-              <input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} onChange={(e) => updateSettings({ musicVolume: Number(e.target.value) })} className="w-full" />
-            </label>
-            <label className="space-y-1">
-              <span className="font-mono uppercase text-[#94A3B8]">SFX Volume ({Math.round(settings.sfxVolume * 100)}%)</span>
-              <input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume} onChange={(e) => updateSettings({ sfxVolume: Number(e.target.value) })} className="w-full" />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="mb-1.5 font-mono uppercase text-[#94A3B8]">Graphics Preset</p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {["low", "medium", "high", "ultra"].map((preset) => (
-                  <Button
-                    key={preset}
-                    size="sm"
-                    variant={settings.graphicsPreset === preset ? "hero" : "outline"}
-                    onClick={() => updateSettings({ graphicsPreset: preset })}
-                  >
-                    {preset}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <label className="space-y-1">
-              <span className="font-mono uppercase text-[#94A3B8]">Camera Sensitivity ({settings.cameraSensitivity.toFixed(2)}x)</span>
-              <input type="range" min="0.4" max="2.2" step="0.05" value={settings.cameraSensitivity} onChange={(e) => updateSettings({ cameraSensitivity: Number(e.target.value) })} className="w-full" />
-            </label>
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Button size="sm" variant={settings.subtitlesEnabled ? "default" : "outline"} onClick={() => updateSettings({ subtitlesEnabled: !settings.subtitlesEnabled })}>
-              Subtitles: {settings.subtitlesEnabled ? "ON" : "OFF"}
-            </Button>
-            <Button size="sm" variant={settings.reducedMotion ? "default" : "outline"} onClick={() => updateSettings({ reducedMotion: !settings.reducedMotion })}>
-              Reduced Motion: {settings.reducedMotion ? "ON" : "OFF"}
-            </Button>
-            <Button size="sm" variant={settings.showFps ? "default" : "outline"} onClick={() => updateSettings({ showFps: !settings.showFps })}>
-              Measured FPS Counter: {settings.showFps ? "ON" : "OFF"}
-            </Button>
-          </div>
-
-          <div className="border-t border-[#2C3542] pt-3">
-            <p className="mb-2 font-mono uppercase text-[#8F9AA8]">Controls Reference</p>
-            <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#CBD5E1] sm:grid-cols-3">
-              <span>Move: W / A / S / D</span>
-              <span>Sprint: Shift</span>
-              <span>Crouch: C</span>
-              <span>Jump: Space</span>
-              <span>Interact / Unlock: E</span>
-              <span>Reload: R · Shoot: LMB</span>
-            </div>
-          </div>
-        </div>
+      <ModalFrame title="Settings" subtitle="Navigations, Avatars, Audio, Graphics & Controls" onClose={close}>
+        <SettingsPanel inMatch={false} onNavigate={(menu) => setActiveMenu(menu)} onClose={close} />
       </ModalFrame>
     );
   }

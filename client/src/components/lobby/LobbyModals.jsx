@@ -267,6 +267,7 @@ export function SettingsPanel({
         <p className="mb-2 font-mono uppercase text-[#8F9AA8]">Combat &amp; Navigation Controls</p>
         <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#CBD5E1] sm:grid-cols-3">
           <span>Move: W / A / S / D</span>
+          <span>Turn Camera: Mouse / Arrows</span>
           <span>Sprint: Shift</span>
           <span>Crouch: C</span>
           <span>Jump: Space</span>

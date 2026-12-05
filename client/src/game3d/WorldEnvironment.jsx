@@ -144,12 +144,24 @@ export function WorldEnvironment({ unlockedTaskIds = [], graphicsPreset = "high"
         <meshStandardMaterial color={asphaltTex ? "#FFFFFF" : "#2E333B"} map={asphaltTex} roughness={0.92} />
       </mesh>
 
-      {/* Creek Ravine + Walkable Concrete Bridge */}
+      {/* Creek Ravine + Walkable Concrete Bridge with Smooth Entry/Exit Ramps */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 34]} receiveShadow>
         <planeGeometry args={[160, 7]} />
         <meshStandardMaterial color="#1E3A4C" roughness={0.2} metalness={0.35} />
       </mesh>
       <StaticBox pos={[0, 0.25, 34]} size={[11, 0.5, 9]} color="#535B66" />
+      <RigidBody type="fixed" position={[0, 0.24, 27.7]} rotation={[-0.14, 0, 0]} colliders="cuboid">
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[11, 0.22, 3.8]} />
+          <meshStandardMaterial color="#535B66" roughness={0.85} />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" position={[0, 0.24, 40.3]} rotation={[0.14, 0, 0]} colliders="cuboid">
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[11, 0.22, 3.8]} />
+          <meshStandardMaterial color="#535B66" roughness={0.85} />
+        </mesh>
+      </RigidBody>
       <StaticBox pos={[-5.2, 0.85, 34]} size={[0.5, 0.8, 9]} color="#68727F" />
       <StaticBox pos={[5.2, 0.85, 34]} size={[0.5, 0.8, 9]} color="#68727F" />
 

@@ -246,15 +246,15 @@ export function CharacterModel({
     if (!nextAction) return;
 
     const prevAction = actions[currentClipRef.current];
-    if (prevAction && prevAction !== nextAction) {
-      prevAction.fadeOut(0.18);
+    if (prevAction !== nextAction) {
+      if (prevAction) prevAction.fadeOut(0.18);
+      nextAction.reset();
+      nextAction.fadeIn(0.18).play();
+      currentClipRef.current = nextKey;
     }
 
-    nextAction.reset();
     nextAction.timeScale =
       animState === "sprint" ? 1.85 : animState === "run" ? 1.45 : animState === "crouch" ? 0.75 : 1.0;
-    nextAction.fadeIn(0.18).play();
-    currentClipRef.current = nextKey;
     if (animState === "punch" || animState === "kick") {
       meleeClockRef.current = 0;
     }
@@ -302,7 +302,8 @@ export function CharacterModel({
         applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, 0.28);
       } else if (animState === "reload") {
         applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.85 + Math.sin(t * 10) * 0.22);
-      } else if (isAiming || isShooting) {
+      }
+      if (animState !== "reload" && (isAiming || isShooting)) {
         const recoil = isShooting ? Math.sin(t * 46) * 0.14 : 0;
         applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, aimPitch * 0.35);
         applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -1.48 - aimPitch * 0.35 + recoil);

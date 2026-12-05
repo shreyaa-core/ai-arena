@@ -130,6 +130,7 @@ function ArenaSimulation({
 
   const keysRef = useRef({});
   const yawRef = useRef(Math.PI);
+  const bodyYawRef = useRef(0);
   const pitchRef = useRef(0.18);
   const aimingRef = useRef(false);
   const shootingRef = useRef(false);
@@ -137,6 +138,14 @@ function ArenaSimulation({
   const triggerMeleeRef = useRef(null);
   const switchWeaponRef = useRef(null);
   const fireSingleShotRef = useRef(null);
+  const reloadRef = useRef(null);
+  const interactRef = useRef(null);
+  const pausedRef = useRef(paused);
+  const settingsRef = useRef(settings);
+  const activeSlotRef = useRef(0);
+  const arsenalIdsRef = useRef([]);
+  pausedRef.current = paused;
+  settingsRef.current = settings;
   const [playerAnim, setPlayerAnim] = useState("idle");
   const [playerShootingVisual, setPlayerShootingVisual] = useState(false);
 
@@ -145,6 +154,8 @@ function ArenaSimulation({
     [loadout, unlockedItemIds],
   );
   const [activeSlotIdx, setActiveSlotIdx] = useState(0);
+  activeSlotRef.current = activeSlotIdx;
+  arsenalIdsRef.current = arsenalIds;
   const activeWeaponId = arsenalIds[activeSlotIdx] || arsenalIds[0] || loadout.primaryWeaponId;
   const weapon = weaponById(activeWeaponId);
   const armor = armorById(loadout.armorId);
@@ -225,70 +236,63 @@ function ArenaSimulation({
     };
   }, [combatActionsRef, weapon]);
 
-  // Keyboard & Pointer controls (without ever locking input while modal/terminal is open)
+  // Stable keyboard & pointer controls (registered once so weapon/state changes never drop keys)
   useEffect(() => {
     const onKeyDown = (e) => {
       keysRef.current[e.code] = true;
-      if (e.code === settings.keybindings?.reload && !paused) {
-        const gs = gameStateRef.current;
-        if (gs.mag < weapon.magSize && gs.reserve > 0 && performance.now() > gs.reloadingUntil) {
-          gs.reloadingUntil = performance.now() + 1150;
-          playReload();
-          animStateRef.current = "reload";
-          setPlayerAnim("reload");
-          setTimeout(() => {
-            const needed = weapon.magSize - gs.mag;
-            const take = Math.min(needed, gs.reserve);
-            gs.mag += take;
-            gs.reserve -= take;
-          }, 1050);
-        }
+      const curPaused = pausedRef.current;
+      const kb = settingsRef.current?.keybindings || {};
+      if (e.code === kb.reload && !curPaused) {
+        reloadRef.current?.();
       }
-      if (e.code === settings.keybindings?.interact && !paused && rigidRef.current) {
-        const p = rigidRef.current.translation();
-        const nearest = findNearestTask(p);
-        if (nearest) {
-          if (document.pointerLockElement) document.exitPointerLock?.();
-          onRequestTaskChallenge(nearest);
-        }
+      if (e.code === kb.interact && !curPaused && rigidRef.current) {
+        interactRef.current?.();
       }
-      if (!paused && !e.repeat) {
-        const punchKey = settings.keybindings?.punch || MELEE_MOVES.punch.keyCode;
-        const kickKey = settings.keybindings?.kick || MELEE_MOVES.kick.keyCode;
-        const switchKey = settings.keybindings?.switchWeapon || "KeyQ";
+      if (!curPaused && !e.repeat) {
+        const punchKey = kb.punch || MELEE_MOVES.punch.keyCode;
+        const kickKey = kb.kick || MELEE_MOVES.kick.keyCode;
+        const switchKey = kb.switchWeapon || "KeyQ";
         const keyLower = (e.key || "").toLowerCase();
+        const slots = arsenalIdsRef.current;
 
         if (e.code === "Digit1" || e.key === "1") {
-          switchWeapon(0);
+          switchWeaponRef.current?.(0);
         } else if (e.code === "Digit2" || e.key === "2") {
-          switchWeapon(1);
+          switchWeaponRef.current?.(1);
         } else if (e.code === "Digit3" || e.key === "3") {
-          switchWeapon(2);
+          switchWeaponRef.current?.(2);
         } else if (e.code === switchKey || (switchKey === "KeyQ" && keyLower === "q")) {
           e.preventDefault();
-          switchWeapon((activeSlotIdx + 1) % arsenalIds.length);
+          if (slots.length > 0) switchWeaponRef.current?.((activeSlotRef.current + 1) % slots.length);
         } else if (e.code === punchKey || (punchKey === "KeyP" && keyLower === "p")) {
           e.preventDefault();
-          triggerMelee("punch");
+          triggerMeleeRef.current?.("punch");
         } else if (e.code === kickKey || (kickKey === "KeyK" && keyLower === "k")) {
           e.preventDefault();
-          triggerMelee("kick");
+          triggerMeleeRef.current?.("kick");
         }
       }
     };
 
     const onWheel = (e) => {
-      if (paused || arsenalIds.length <= 1) return;
+      const slots = arsenalIdsRef.current;
+      if (pausedRef.current || slots.length <= 1) return;
       const dir = e.deltaY > 0 ? 1 : -1;
-      switchWeapon((activeSlotIdx + dir + arsenalIds.length) % arsenalIds.length);
+      switchWeaponRef.current?.((activeSlotRef.current + dir + slots.length) % slots.length);
     };
 
     const onKeyUp = (e) => {
       keysRef.current[e.code] = false;
     };
 
+    const clearInputs = () => {
+      keysRef.current = {};
+      shootingRef.current = false;
+      aimingRef.current = false;
+    };
+
     const onMouseDown = (e) => {
-      if (paused) return;
+      if (pausedRef.current) return;
       if (e.button === 0) shootingRef.current = true;
       if (e.button === 2) aimingRef.current = true;
     };
@@ -297,9 +301,9 @@ function ArenaSimulation({
       if (e.button === 2) aimingRef.current = false;
     };
     const onMouseMove = (e) => {
-      if (paused) return;
+      if (pausedRef.current) return;
       if (document.pointerLockElement === gl.domElement || e.buttons === 1 || e.buttons === 2) {
-        const sens = 0.0024 * (settings.cameraSensitivity || 1);
+        const sens = 0.0024 * (settingsRef.current?.cameraSensitivity || 1);
         yawRef.current -= e.movementX * sens;
         pitchRef.current = THREE.MathUtils.clamp(pitchRef.current + e.movementY * sens, -0.35, 0.72);
       }
@@ -308,7 +312,7 @@ function ArenaSimulation({
 
     const canvasEl = gl.domElement;
     const onCanvasClick = () => {
-      if (!paused && canvasEl.requestPointerLock) {
+      if (!pausedRef.current && canvasEl.requestPointerLock) {
         try {
           Promise.resolve(canvasEl.requestPointerLock()).catch(() => {});
         } catch {
@@ -319,6 +323,7 @@ function ArenaSimulation({
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearInputs);
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("mousemove", onMouseMove);
@@ -329,6 +334,7 @@ function ArenaSimulation({
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearInputs);
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("mousemove", onMouseMove);
@@ -339,7 +345,7 @@ function ArenaSimulation({
         document.exitPointerLock?.();
       }
     };
-  }, [gl.domElement, paused, settings.cameraSensitivity, settings.keybindings, onRequestTaskChallenge, weapon, damageMultiplier, onHitEnemy, arsenalIds, activeSlotIdx]);
+  }, [gl.domElement]);
 
   function switchWeapon(targetIdx) {
     if (paused || targetIdx < 0 || targetIdx >= arsenalIds.length) return;
@@ -439,6 +445,33 @@ function ArenaSimulation({
   fireSingleShotRef.current = () => {
     if (!rigidRef.current) return;
     fireCurrentWeapon(rigidRef.current.translation(), Boolean(keysRef.current[settings.keybindings?.crouch || "KeyC"]));
+  };
+
+  reloadRef.current = () => {
+    const gs = gameStateRef.current;
+    if (gs.mag < weapon.magSize && gs.reserve > 0 && performance.now() > gs.reloadingUntil) {
+      gs.reloadingUntil = performance.now() + 1150;
+      playReload();
+      animStateRef.current = "reload";
+      setPlayerAnim("reload");
+      setTimeout(() => {
+        const needed = weapon.magSize - gs.mag;
+        const take = Math.min(needed, gs.reserve);
+        gs.mag += take;
+        gs.reserve -= take;
+        if (ammoByWeaponRef.current[gs.activeWeaponId]) {
+          ammoByWeaponRef.current[gs.activeWeaponId] = { mag: gs.mag, reserve: gs.reserve };
+        }
+      }, 1050);
+    }
+  };
+  interactRef.current = () => {
+    if (!rigidRef.current) return;
+    const nearest = findNearestTask(rigidRef.current.translation());
+    if (nearest) {
+      if (document.pointerLockElement) document.exitPointerLock?.();
+      onRequestTaskChallenge(nearest);
+    }
   };
 
   function triggerMelee(moveKind) {
@@ -576,20 +609,23 @@ function ArenaSimulation({
 
     if (paused || gs.ended) return;
 
-    // 1. Third-Person Character Movement via Rapier Physics Impulse/Velocity
+    // 1. Third-Person Character Movement + Smooth Turning via Rapier Physics Velocity
     const k = keysRef.current;
+    if (k.ArrowLeft) yawRef.current += 2.2 * dt;
+    if (k.ArrowRight) yawRef.current -= 2.2 * dt;
+
     const forward = new THREE.Vector3(-Math.sin(yawRef.current), 0, -Math.cos(yawRef.current));
     const right = new THREE.Vector3(Math.cos(yawRef.current), 0, -Math.sin(yawRef.current));
     const moveDir = new THREE.Vector3();
 
     if (k[settings.keybindings?.forward || "KeyW"] || k.ArrowUp) moveDir.add(forward);
     if (k[settings.keybindings?.backward || "KeyS"] || k.ArrowDown) moveDir.sub(forward);
-    if (k[settings.keybindings?.right || "KeyD"] || k.ArrowRight) moveDir.add(right);
-    if (k[settings.keybindings?.left || "KeyA"] || k.ArrowLeft) moveDir.sub(right);
+    if (k[settings.keybindings?.right || "KeyD"]) moveDir.add(right);
+    if (k[settings.keybindings?.left || "KeyA"]) moveDir.sub(right);
 
     const isCrouch = Boolean(k[settings.keybindings?.crouch || "KeyC"]);
     const isSprint = Boolean(k[settings.keybindings?.sprint || "ShiftLeft"]) && !isCrouch && !aimingRef.current;
-    const moveSpeed = isCrouch ? 3.2 : isSprint ? 8.6 : aimingRef.current ? 4.2 : 5.8;
+    const moveSpeed = isCrouch ? 3.4 : isSprint ? 8.8 : aimingRef.current ? 4.4 : 6.0;
 
     const curVel = rigidRef.current.linvel();
     let vx = 0;
@@ -610,24 +646,33 @@ function ArenaSimulation({
     }
 
     let vy = curVel.y;
-    const grounded = Math.abs(curVel.y) < 0.15;
+    const grounded = Math.abs(curVel.y) < 0.35;
     if (k[settings.keybindings?.jump || "Space"] && grounded && !isCrouch) {
-      vy = 7.6;
+      vy = 7.8;
     }
     rigidRef.current.setLinvel({ x: vx, y: vy, z: vz }, true);
 
-    if (playerVisualRef.current) {
-      playerVisualRef.current.position.set(pos.x, pos.y, pos.z);
-      playerVisualRef.current.rotation.y = yawRef.current + Math.PI;
-    }
-
-    // Determine exact skeletal animation & firing state cleanly
     const shootKey = settings.keybindings?.shoot || "KeyF";
     const isFiringNow = Boolean(shootingRef.current || k[shootKey] || now < gs.muzzleFlashUntil);
     if (isFiringNow !== playerShootingVisual) {
       setPlayerShootingVisual(isFiringNow);
     }
 
+    // Face movement direction naturally when walking/running; face crosshair aim when aiming/firing/melee
+    const combatFacing = aimingRef.current || isFiringNow || now < gs.meleeUntil;
+    const targetBodyYaw =
+      !combatFacing && moveDir.lengthSq() > 0.001
+        ? Math.atan2(moveDir.x, moveDir.z)
+        : yawRef.current + Math.PI;
+    const yawDiff = Math.atan2(Math.sin(targetBodyYaw - bodyYawRef.current), Math.cos(targetBodyYaw - bodyYawRef.current));
+    bodyYawRef.current += yawDiff * Math.min(1, dt * 14);
+
+    if (playerVisualRef.current) {
+      playerVisualRef.current.position.set(pos.x, pos.y, pos.z);
+      playerVisualRef.current.rotation.y = bodyYawRef.current;
+    }
+
+    // Determine exact skeletal animation state cleanly
     let nextAnim = "idle";
     if (now < gs.meleeUntil && gs.meleeType) nextAnim = gs.meleeType;
     else if (now < gs.reloadingUntil) nextAnim = "reload";
@@ -813,16 +858,16 @@ function ArenaSimulation({
 
       <WeatherParticles enabled={settings.graphicsPreset === "high" || settings.graphicsPreset === "ultra"} />
 
-      {/* Physics Player Capsule (hidden mesh; real rigged model tracks cleanly) */}
+      {/* Physics Player Capsule (friction=0 for zero snagging on walls/ramps) */}
       <RigidBody
         ref={rigidRef}
-        position={[0, 1.2, 20]}
+        position={[0, 0.2, 20]}
         colliders={false}
         enabledRotations={[false, false, false]}
         mass={1}
-        linearDamping={0.5}
+        linearDamping={0}
       >
-        <CapsuleCollider args={[0.55, 0.35]} position={[0, 0.9, 0]} />
+        <CapsuleCollider args={[0.55, 0.35]} position={[0, 0.9, 0]} friction={0} restitution={0} />
       </RigidBody>
 
       {/* Player Real Rigged 3D Human Character */}

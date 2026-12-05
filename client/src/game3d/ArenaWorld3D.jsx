@@ -5,8 +5,9 @@ import { CapsuleCollider, Physics, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import { armorById, outfitById, weaponById } from "../data/armory.js";
 import { getSocket } from "../services/socketService.js";
-import { playFootstep, playGunshot, playHitmarker, playReload } from "../utils/audio3d.js";
+import { playFootstep, playGunshot, playHitmarker, playKick, playPunch, playReload } from "../utils/audio3d.js";
 import { CharacterModel } from "./CharacterModel.jsx";
+import { evaluateMeleeStrike, MELEE_MOVES } from "./combatUtils.js";
 import { WORLD_TASKS, WorldEnvironment } from "./WorldEnvironment.jsx";
 
 function createInitialEnemies(mode) {
@@ -121,6 +122,11 @@ function ArenaSimulation({
     reserve: weapon.reserveMax,
     reloadingUntil: 0,
     lastShotAt: 0,
+    meleeUntil: 0,
+    meleeType: null,
+    lastMeleeAt: 0,
+    meleeLungeX: 0,
+    meleeLungeZ: 0,
     kills: 0,
     zoneRadius: 78,
     nextZoneTick: 0,
@@ -188,6 +194,12 @@ function ArenaSimulation({
           onRequestTaskChallenge(nearest);
         }
       }
+      if (!paused && !e.repeat) {
+        const punchKey = settings.keybindings?.punch || MELEE_MOVES.punch.keyCode;
+        const kickKey = settings.keybindings?.kick || MELEE_MOVES.kick.keyCode;
+        if (e.code === punchKey) triggerMelee("punch");
+        else if (e.code === kickKey) triggerMelee("kick");
+      }
     };
 
     const onKeyUp = (e) => {
@@ -244,7 +256,71 @@ function ArenaSimulation({
         document.exitPointerLock?.();
       }
     };
-  }, [gl.domElement, paused, settings.cameraSensitivity, settings.keybindings, onRequestTaskChallenge, weapon]);
+  }, [gl.domElement, paused, settings.cameraSensitivity, settings.keybindings, onRequestTaskChallenge, weapon, damageMultiplier, onHitEnemy]);
+
+  function triggerMelee(moveKind) {
+    const cfg = MELEE_MOVES[moveKind];
+    const gs = gameStateRef.current;
+    const now = performance.now();
+    if (!cfg || paused || gs.ended || !rigidRef.current) return;
+    if (now - gs.lastMeleeAt < cfg.cooldownMs) return;
+
+    const p = rigidRef.current.translation();
+    const fwdX = -Math.sin(yawRef.current);
+    const fwdZ = -Math.cos(yawRef.current);
+
+    gs.lastMeleeAt = now;
+    gs.meleeUntil = now + cfg.animMs;
+    gs.meleeType = moveKind;
+    gs.meleeLungeX = fwdX * cfg.lungeSpeed;
+    gs.meleeLungeZ = fwdZ * cfg.lungeSpeed;
+
+    animStateRef.current = moveKind;
+    setPlayerAnim(moveKind);
+
+    if (moveKind === "punch") playPunch();
+    else playKick();
+
+    const hit = evaluateMeleeStrike({
+      playerPos: p,
+      forwardX: fwdX,
+      forwardZ: fwdZ,
+      enemies: enemiesRef.current,
+      moveKind,
+      damageMultiplier,
+    });
+
+    const strikeHeight = moveKind === "kick" ? 0.85 : 1.38;
+    const strikeStart = [p.x, p.y + strikeHeight, p.z];
+
+    if (hit) {
+      const en = hit.enemy;
+      en.hp = Math.max(0, en.hp - hit.damage);
+      en.x = hit.nextX;
+      en.z = hit.nextZ;
+      en.hitFlashUntil = now + 260;
+      en.staggerUntil = now + hit.staggerSec * 1000;
+      en.animState = en.hp <= 0 ? "defeat" : "hit";
+      playHitmarker();
+      onHitEnemy?.();
+      if (en.hp <= 0) {
+        en.alive = false;
+        gs.kills += 1;
+        gs.reserve += 12;
+      }
+      setEnemyRenderList([...enemiesRef.current]);
+      setTracers((prev) => [
+        ...prev.slice(-10),
+        { id: `melee-${now}`, start: strikeStart, end: [en.x, en.y + strikeHeight, en.z], color: hit.tracerColor, born: now },
+      ]);
+    } else {
+      const whiffEnd = [p.x + fwdX * (cfg.range * 0.72), p.y + strikeHeight, p.z + fwdZ * (cfg.range * 0.72)];
+      setTracers((prev) => [
+        ...prev.slice(-10),
+        { id: `melee-${now}`, start: strikeStart, end: whiffEnd, color: cfg.tracerColor, born: now },
+      ]);
+    }
+  }
 
   function findNearestTask(pos) {
     let best = null;
@@ -324,6 +400,10 @@ function ArenaSimulation({
         playFootstep(isSprint);
       }
     }
+    if (now < gs.meleeUntil) {
+      vx += gs.meleeLungeX * 0.55;
+      vz += gs.meleeLungeZ * 0.55;
+    }
 
     let vy = curVel.y;
     const grounded = Math.abs(curVel.y) < 0.15;
@@ -339,7 +419,8 @@ function ArenaSimulation({
 
     // Determine exact skeletal animation state cleanly
     let nextAnim = "idle";
-    if (now < gs.reloadingUntil) nextAnim = "reload";
+    if (now < gs.meleeUntil && gs.meleeType) nextAnim = gs.meleeType;
+    else if (now < gs.reloadingUntil) nextAnim = "reload";
     else if (!grounded) nextAnim = "jump";
     else if (isCrouch) nextAnim = "crouch";
     else if (moveDir.lengthSq() > 0.01) nextAnim = isSprint ? "sprint" : "run";
@@ -455,7 +536,7 @@ function ArenaSimulation({
           en.animState = "shoot";
         }
 
-        if (distPlayer < 22 && state.clock.elapsedTime > en.nextFireAt) {
+        if (distPlayer < 22 && now > (en.staggerUntil || 0) && state.clock.elapsedTime > en.nextFireAt) {
           en.nextFireAt = state.clock.elapsedTime + (1.7 + Math.random() * 1.1) * fireRateScale;
           const accuracyRoll = Math.random();
           const hitThreshold = mode === "training-ground" ? 0.28 : 0.52;

@@ -59,6 +59,8 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     const navRegion = await screen.findByRole("region", { name: /All Navigations/i });
     expect(navRegion).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /Avatar Selection/i })).toBeInTheDocument();
+    expect(screen.getByText(/Punch \(CQC\): P/i)).toBeInTheDocument();
+    expect(screen.getByText(/Kick \(Heavy\): K/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText(/Aria Sato \(Female\)/i));
     expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");

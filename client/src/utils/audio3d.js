@@ -108,6 +108,16 @@ export function playHitmarker() {
   tone(1450, 0.045, "square", 0.12, 920);
 }
 
+export function playPunch() {
+  tone(210, 0.08, "triangle", 0.18, 75);
+  setTimeout(() => tone(135, 0.06, "sine", 0.14, 60), 25);
+}
+
+export function playKick() {
+  tone(160, 0.12, "sawtooth", 0.19, 52);
+  setTimeout(() => tone(95, 0.1, "triangle", 0.18, 42), 35);
+}
+
 export function playReload() {
   tone(320, 0.06, "sawtooth", 0.09, 440);
   setTimeout(() => tone(520, 0.07, "triangle", 0.11, 680), 220);

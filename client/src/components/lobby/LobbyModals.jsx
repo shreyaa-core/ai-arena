@@ -274,6 +274,8 @@ export function SettingsPanel({
           <span>Reload: R</span>
           <span>Shoot: LMB / F</span>
           <span>Aim Sight: RMB</span>
+          <span>Punch (CQC): P</span>
+          <span>Kick (Heavy): K</span>
           <span>Inventory: Tab · Pause: Esc</span>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { evaluateMeleeStrike, MELEE_MOVES } from "../../client/src/game3d/combatUtils.js";
 import {
   ARMOR_CATALOG,
   CHARACTER_ARCHETYPES,
@@ -47,5 +48,36 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
       expect(op.tasksRequired.length).toBeGreaterThan(0);
       expect(op.rewardXp).toBeGreaterThan(0);
     }
+  });
+
+  it("supports close-quarters Punch (P) and Kick (K) melee hits with range and knockback", () => {
+    expect(MELEE_MOVES.punch.keyCode).toBe("KeyP");
+    expect(MELEE_MOVES.kick.keyCode).toBe("KeyK");
+    expect(MELEE_MOVES.kick.damage).toBeGreaterThan(MELEE_MOVES.punch.damage);
+
+    const punchHit = evaluateMeleeStrike({
+      playerPos: { x: 0, y: 0, z: 0 },
+      forwardX: 0,
+      forwardZ: -1,
+      enemies: [
+        { id: "e-front", x: 0, z: -2.0, alive: true },
+        { id: "e-far", x: 0, z: -8.0, alive: true },
+      ],
+      moveKind: "punch",
+    });
+    expect(punchHit?.enemy.id).toBe("e-front");
+    expect(punchHit?.damage).toBe(MELEE_MOVES.punch.damage);
+    expect(punchHit?.nextZ).toBeLessThan(-2.0);
+
+    const kickHit = evaluateMeleeStrike({
+      playerPos: { x: 0, y: 0, z: 0 },
+      forwardX: 0,
+      forwardZ: -1,
+      enemies: [{ id: "e-front", x: 0, z: -2.2, alive: true }],
+      moveKind: "kick",
+      damageMultiplier: 1.25,
+    });
+    expect(kickHit?.damage).toBe(Math.round(MELEE_MOVES.kick.damage * 1.25));
+    expect(kickHit?.nextZ).toBeLessThan(-5.0);
   });
 });

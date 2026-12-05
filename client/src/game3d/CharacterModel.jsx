@@ -12,7 +12,7 @@ useGLTF.preload("/assets/models/Xbot.glb");
 /**
  * Renders a real rigged MIT-licensed 3D human character (Mixamo skeletal mesh)
  * with smooth crossfaded animation transitions (idle, walk, run, sprint, crouch,
- * aim, shoot, reload, jump, interact, hit, victory, defeat) and attached 3D firearm.
+ * aim, shoot, reload, punch, kick, jump, interact, hit, victory, defeat) and attached 3D firearm.
  */
 export function CharacterModel({
   archetype = "male-operator",
@@ -45,11 +45,25 @@ export function CharacterModel({
   const xbotAnimGltf = useGLTF("/assets/models/Xbot.glb");
   const soldierAnimGltf = useGLTF("/assets/models/Soldier.glb");
 
-  const { clonedScene, rightHandBone, spineBone, rightArmBone, headBone } = useMemo(() => {
+  const {
+    clonedScene,
+    rightHandBone,
+    spineBone,
+    rightArmBone,
+    leftArmBone,
+    leftForeArmBone,
+    rightUpLegBone,
+    rightLegBone,
+    headBone,
+  } = useMemo(() => {
     const clone = SkeletonUtils.clone(gltf.scene);
     let rHand = null;
     let spine = null;
     let rArm = null;
+    let lArm = null;
+    let lForeArm = null;
+    let rUpLeg = null;
+    let rLeg = null;
     let head = null;
 
     clone.traverse((child) => {
@@ -57,6 +71,10 @@ export function CharacterModel({
         if (/RightHand$/i.test(child.name)) rHand = child;
         if (/Spine1$/i.test(child.name)) spine = child;
         if (/RightArm$/i.test(child.name)) rArm = child;
+        if (/LeftArm$/i.test(child.name)) lArm = child;
+        if (/LeftForeArm$/i.test(child.name)) lForeArm = child;
+        if (/RightUpLeg$/i.test(child.name)) rUpLeg = child;
+        if (/RightLeg$/i.test(child.name)) rLeg = child;
         if (/Head$/i.test(child.name)) head = child;
       }
       if (child.isMesh) {
@@ -83,6 +101,10 @@ export function CharacterModel({
       rightHandBone: rHand,
       spineBone: spine,
       rightArmBone: rArm,
+      leftArmBone: lArm,
+      leftForeArmBone: lForeArm,
+      rightUpLegBone: rUpLeg,
+      rightLegBone: rLeg,
       headBone: head,
     };
   }, [gltf.scene, archetype, outfitHex, isHostile]);
@@ -142,6 +164,8 @@ export function CharacterModel({
       crouch: ["sneak_pose", "idle"],
       aim: ["idle"],
       shoot: ["idle"],
+      punch: ["idle"],
+      kick: ["idle"],
       reload: ["agree", "idle"],
       interact: ["agree", "idle"],
       hit: ["headshake", "idle"],
@@ -175,11 +199,45 @@ export function CharacterModel({
 
     const t = state.clock.elapsedTime;
     if (spineBone) {
-      const pitchOffset = (isAiming || isShooting ? aimPitch * 0.45 : 0) + (animState === "crouch" ? 0.22 : 0);
-      spineBone.rotation.x = THREE.MathUtils.lerp(spineBone.rotation.x, pitchOffset, 0.2);
+      if (animState === "punch") {
+        spineBone.rotation.x = THREE.MathUtils.lerp(spineBone.rotation.x, 0.18, 0.45);
+        spineBone.rotation.y = THREE.MathUtils.lerp(spineBone.rotation.y, -0.58, 0.45);
+      } else if (animState === "kick") {
+        spineBone.rotation.x = THREE.MathUtils.lerp(spineBone.rotation.x, -0.24, 0.42);
+        spineBone.rotation.y = THREE.MathUtils.lerp(spineBone.rotation.y, 0.38, 0.42);
+      } else {
+        const pitchOffset = (isAiming || isShooting ? aimPitch * 0.45 : 0) + (animState === "crouch" ? 0.22 : 0);
+        spineBone.rotation.x = THREE.MathUtils.lerp(spineBone.rotation.x, pitchOffset, 0.2);
+        spineBone.rotation.y = THREE.MathUtils.lerp(spineBone.rotation.y, 0, 0.22);
+      }
     }
 
-    if (rightArmBone) {
+    if (animState === "punch") {
+      if (leftArmBone) {
+        leftArmBone.rotation.x = THREE.MathUtils.lerp(leftArmBone.rotation.x, -1.42, 0.55);
+        leftArmBone.rotation.z = THREE.MathUtils.lerp(leftArmBone.rotation.z, -0.35, 0.55);
+      }
+      if (leftForeArmBone) {
+        leftForeArmBone.rotation.x = THREE.MathUtils.lerp(leftForeArmBone.rotation.x, 0.08, 0.55);
+      }
+      if (rightArmBone) {
+        rightArmBone.rotation.x = THREE.MathUtils.lerp(rightArmBone.rotation.x, -0.55, 0.45);
+      }
+    } else if (animState === "kick") {
+      if (rightUpLegBone) {
+        rightUpLegBone.rotation.x = THREE.MathUtils.lerp(rightUpLegBone.rotation.x, -1.38, 0.52);
+        rightUpLegBone.rotation.z = THREE.MathUtils.lerp(rightUpLegBone.rotation.z, -0.18, 0.45);
+      }
+      if (rightLegBone) {
+        rightLegBone.rotation.x = THREE.MathUtils.lerp(rightLegBone.rotation.x, 0.28, 0.5);
+      }
+      if (leftArmBone) {
+        leftArmBone.rotation.x = THREE.MathUtils.lerp(leftArmBone.rotation.x, -0.65, 0.35);
+      }
+      if (rightArmBone) {
+        rightArmBone.rotation.x = THREE.MathUtils.lerp(rightArmBone.rotation.x, -0.45, 0.35);
+      }
+    } else if (rightArmBone) {
       if (animState === "reload") {
         rightArmBone.rotation.x = THREE.MathUtils.lerp(rightArmBone.rotation.x, -0.85 + Math.sin(t * 10) * 0.25, 0.25);
       } else if (isAiming || isShooting) {

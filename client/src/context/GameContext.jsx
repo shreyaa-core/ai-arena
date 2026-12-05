@@ -36,6 +36,8 @@ const DEFAULT_SETTINGS = {
     jump: "Space",
     interact: "KeyE",
     reload: "KeyR",
+    punch: "KeyP",
+    kick: "KeyK",
     inventory: "Tab",
   },
 };
@@ -67,7 +69,14 @@ export function GameProvider({ children }) {
   const [unlockedItemIds, setUnlockedItemIds] = useState(
     saved.unlockedItemIds || ["weapon-mk18", "weapon-p226", "armor-kevlar-1", "outfit-olive-recon"],
   );
-  const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS, ...(saved.settings || {}) });
+  const [settings, setSettings] = useState({
+    ...DEFAULT_SETTINGS,
+    ...(saved.settings || {}),
+    keybindings: {
+      ...DEFAULT_SETTINGS.keybindings,
+      ...(saved.settings?.keybindings || {}),
+    },
+  });
   const [activeMission, setActiveMission] = useState(null);
   const [multiplayerRoom, setMultiplayerRoom] = useState(null);
   const [lastMatchSummary, setLastMatchSummary] = useState(null);

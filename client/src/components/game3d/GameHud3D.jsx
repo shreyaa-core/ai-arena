@@ -166,7 +166,7 @@ export function GameHud3D({
           <div className="font-mono text-2xl font-bold text-white">
             {hud.reloading ? "RELOADING" : `${hud.mag} / ${hud.reserve}`}
           </div>
-          <div className="font-mono text-[10px] text-[#8F9AA8]">LMB Shoot · RMB Aim · R Reload · E Unlock</div>
+          <div className="font-mono text-[10px] text-[#8F9AA8]">LMB Shoot · RMB Aim · P Punch · K Kick · R Reload · E Unlock</div>
         </div>
       </div>
 

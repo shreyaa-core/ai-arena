@@ -1,0 +1,189 @@
+import React from "react";
+import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target } from "lucide-react";
+import { GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
+import { useGame } from "../../context/GameContext.jsx";
+import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
+import { playClick } from "../../utils/audio3d.js";
+import { Button } from "../ui/button.jsx";
+import { LobbyModals } from "./LobbyModals.jsx";
+
+class ViewportErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          className="absolute inset-0 flex items-center justify-center bg-[#0D1014] text-xs uppercase tracking-widest text-[#64748B]"
+          aria-label="3D Viewport Fallback"
+        >
+          3D Viewport Standby
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function LobbyScreen() {
+  const {
+    profile,
+    loadout,
+    settings,
+    selectedMode,
+    setSelectedMode,
+    setActiveMenu,
+    launchMatch,
+    multiplayerRoom,
+  } = useGame();
+
+  const currentMode = GAME_MODES.find((m) => m.id === selectedMode) || GAME_MODES[0];
+  const weapon = weaponById(loadout.primaryWeaponId);
+  const armor = armorById(loadout.armorId);
+  const outfit = outfitById(loadout.outfitId);
+
+  const handlePlay = () => {
+    playClick();
+    if (["battle-royale", "squad", "ranked"].includes(selectedMode) && !multiplayerRoom) {
+      setActiveMenu("multiplayer");
+      return;
+    }
+    launchMatch(selectedMode);
+  };
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014] text-[#E6EBF2]">
+      {/* Live Interactive 3D Character & Military Hangar Background */}
+      <ViewportErrorBoundary>
+        <LobbyScene3D loadout={loadout} graphicsPreset={settings.graphicsPreset} />
+      </ViewportErrorBoundary>
+
+      {/* Overlay UI Shell */}
+      <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-5 md:p-7">
+        {/* Top Bar: Logo, Primary Navigation, Player Profile & Currency */}
+        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3340] bg-[#0D1014]/85 px-5 py-3">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2.5">
+              <Crosshair className="h-5 w-5 text-[#D99B26]" />
+              <h1 className="font-display text-2xl font-bold uppercase tracking-[0.14em] text-white">
+                AI ARENA
+              </h1>
+            </div>
+
+            <nav className="flex flex-wrap items-center gap-1" aria-label="Lobby Navigation">
+              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("customize"); }}>
+                <Sliders className="h-3.5 w-3.5" /> Customize
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("missions"); }}>
+                <Target className="h-3.5 w-3.5" /> Missions
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("inventory"); }}>
+                <Briefcase className="h-3.5 w-3.5" /> Inventory
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("leaderboard"); }}>
+                <Trophy className="h-3.5 w-3.5" /> Leaderboard
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("settings"); }}>
+                <Settings className="h-3.5 w-3.5" /> Settings
+              </Button>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="border border-[#2C3542] bg-[#151B22] px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-[#D99B26]">
+              Credits: <strong className="text-white">{profile.credits}</strong>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { playClick(); setActiveMenu("auth"); }}
+              className="flex items-center gap-2.5 border border-[#2C3542] bg-[#151B22] px-3.5 py-1.5 text-left hover:border-[#D99B26]"
+            >
+              <User className="h-4 w-4 text-[#D99B26]" />
+              <div className="leading-tight">
+                <div className="text-xs font-bold uppercase tracking-wide text-white">{profile.alias}</div>
+                <div className="font-mono text-[11px] text-[#8F9AA8]">Lv.{profile.level}</div>
+              </div>
+            </button>
+          </div>
+        </header>
+
+        {/* Lower Left Loadout Readout & Lower Right Mode Selector + Play */}
+        <div className="mt-auto flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-end">
+          {/* Compact Equipped Operator Readout */}
+          <div className="pointer-events-auto w-full max-w-xs border border-[#2B3440] bg-[#12171D]/90 p-3.5 text-xs">
+            <div className="mb-2 flex items-center justify-between border-b border-[#252E39] pb-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8F9AA8]">
+              <span>Active Loadout</span>
+              <span className="text-[#D99B26]">{outfit.name}</span>
+            </div>
+            <div className="space-y-1 text-[#CBD5E1]">
+              <div className="flex justify-between">
+                <span className="text-[#8F9AA8]">Primary</span>
+                <span className="font-semibold text-white">{weapon.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#8F9AA8]">Armor</span>
+                <span className="font-semibold text-white">{armor.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#8F9AA8]">AEI Rating</span>
+                <span className="font-mono text-[#D99B26]">{profile.aeiScore}/100 ({profile.aeiBand})</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Tactical Launch Panel */}
+          <div className="pointer-events-auto w-full max-w-md border border-[#2E3744] bg-[#12171D]/92 p-4">
+            <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-wider text-[#8F9AA8]">
+              <span>Deployment Mode</span>
+              <span className="font-mono text-[#D99B26]">{currentMode.capacity}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="radiogroup" aria-label="Game Mode Selector">
+              {GAME_MODES.map((m) => {
+                const active = m.id === selectedMode;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setSelectedMode(m.id);
+                    }}
+                    className={`border px-2.5 py-2 text-left text-xs font-semibold uppercase tracking-wide transition-colors ${
+                      active
+                        ? "border-[#D99B26] bg-[#3F4A3C] text-white"
+                        : "border-[#28313D] bg-[#161C24] text-[#9AA5B4] hover:border-[#4B5842] hover:text-white"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-2.5 text-xs text-[#94A3B8]">{currentMode.description}</p>
+
+            <div className="mt-3.5 flex items-center gap-2">
+              <Button variant="hero" size="lg" className="w-full" onClick={handlePlay}>
+                <Play className="h-4 w-4 fill-current" /> Play {currentMode.label}
+              </Button>
+              {["battle-royale", "squad", "ranked"].includes(selectedMode) && (
+                <Button variant="outline" size="lg" onClick={() => setActiveMenu("multiplayer")}>
+                  <Shield className="h-4 w-4" /> Room
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <LobbyModals />
+    </div>
+  );
+}

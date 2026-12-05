@@ -1,261 +1,232 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { challengeById } from "../data/challenges.js";
-import { worldById, WORLDS } from "../data/worlds.js";
-import { computeBadges, computePlayerStats, recommendNextChallenge } from "../engine/game.js";
-import { getTranslations } from "../i18n/index.js";
-import { gameEvents } from "../game/gameEvents.js";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "../services/apiClient.js";
-import { playCoin, playLevelUp, playResult, startAmbientLoop, stopAmbientLoop } from "../utils/sound.js";
-import {
-  claimDailyBonusLocal,
-  equipItemLocal,
-  markTutorialComplete,
-  purchaseItemLocal,
-  recordBlitzRun,
-  recordSubmission,
-  resetArenaState,
-  restoreWorldLocal,
-  unlockSkillNodeLocal,
-  unlockWorldLocal,
-  updateAccessibility,
-  updateProfile,
-  useArenaState,
-} from "../utils/storage.js";
+import { configureAudioSettings } from "../utils/audio3d.js";
 
 const GameContext = createContext(null);
 
+const PREFS_KEY = "ai_arena_ui_prefs_v3";
+
+const DEFAULT_LOADOUT = {
+  characterArchetype: "male-operator",
+  skinTone: "#D6A582",
+  hairStyle: "tactical-short",
+  outfitId: "outfit-olive-recon",
+  primaryWeaponId: "weapon-mk18",
+  secondaryWeaponId: "weapon-p226",
+  armorId: "armor-kevlar-1",
+};
+
+const DEFAULT_SETTINGS = {
+  masterVolume: 0.8,
+  musicVolume: 0.35,
+  sfxVolume: 0.85,
+  musicEnabled: true,
+  cameraSensitivity: 1.0,
+  graphicsPreset: "high",
+  subtitlesEnabled: true,
+  reducedMotion: false,
+  showFps: false,
+  keybindings: {
+    forward: "KeyW",
+    backward: "KeyS",
+    left: "KeyA",
+    right: "KeyD",
+    sprint: "ShiftLeft",
+    crouch: "KeyC",
+    jump: "Space",
+    interact: "KeyE",
+    reload: "KeyR",
+    inventory: "Tab",
+  },
+};
+
+function readLocalPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function GameProvider({ children }) {
-  const state = useArenaState();
-  const [screen, setScreen] = useState("title");
-  const [activeWorldId, setActiveWorldId] = useState("prompt-academy");
-  const [activeModal, setActiveModal] = useState(null);
+  const saved = readLocalPrefs();
+  const [screen, setScreen] = useState("lobby"); // lobby | playing
+  const [selectedMode, setSelectedMode] = useState(saved.selectedMode || "solo-survival");
+  const [activeMenu, setActiveMenu] = useState(null); // null | customize | missions | inventory | leaderboard | settings | auth | multiplayer
   const [authUser, setAuthUser] = useState(null);
-  const [serverHealth, setServerHealth] = useState({
-    checked: false,
-    dbStatus: "checking",
-    groqConfigured: false,
-    geminiConfigured: false,
-    multiplayer: true,
+  const [profile, setProfile] = useState({
+    alias: saved.alias || "Operator-01",
+    level: 1,
+    xp: 0,
+    credits: 250,
+    aeiScore: 0,
+    aeiBand: "Recruit",
   });
-
-  const stats = useMemo(() => computePlayerStats(state), [state]);
-  const badges = useMemo(() => computeBadges(state, stats), [state, stats]);
-  const recommended = useMemo(() => recommendNextChallenge(state), [state]);
-  const t = useMemo(() => getTranslations(state.profile?.language || "en"), [state.profile?.language]);
-  const activeWorld = useMemo(() => worldById(activeWorldId), [activeWorldId]);
-  const hasProgress = (state.submissions?.length || 0) > 0 || Boolean(state.profile?.onboarded || state.profile?.onboardingCompleted);
-
-  useEffect(() => {
-    const el = document.documentElement;
-    const a11y = state.accessibility || {};
-    el.classList.toggle("a11y-high-contrast", Boolean(a11y.highContrast));
-    el.classList.toggle("a11y-large-text", Boolean(a11y.largeText));
-    el.classList.toggle("a11y-reduced-motion", Boolean(a11y.reducedMotion));
-  }, [state.accessibility]);
+  const [loadout, setLoadout] = useState({ ...DEFAULT_LOADOUT, ...(saved.loadout || {}) });
+  const [unlockedItemIds, setUnlockedItemIds] = useState(
+    saved.unlockedItemIds || ["weapon-mk18", "weapon-p226", "armor-kevlar-1", "outfit-olive-recon"],
+  );
+  const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS, ...(saved.settings || {}) });
+  const [activeMission, setActiveMission] = useState(null);
+  const [multiplayerRoom, setMultiplayerRoom] = useState(null);
+  const [lastMatchSummary, setLastMatchSummary] = useState(null);
 
   useEffect(() => {
-    if (screen !== "title") {
-      startAmbientLoop();
-    } else {
-      stopAmbientLoop();
+    configureAudioSettings(settings);
+    document.documentElement.classList.toggle("a11y-reduced-motion", Boolean(settings.reducedMotion));
+    try {
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({
+          alias: profile.alias,
+          selectedMode,
+          loadout,
+          unlockedItemIds,
+          settings,
+        }),
+      );
+    } catch {
+      // Ignore storage quota errors
     }
-    return () => stopAmbientLoop();
-  }, [screen]);
+  }, [settings, loadout, unlockedItemIds, profile.alias, selectedMode]);
 
-  useEffect(() => {
-    const unsubBot = gameEvents.on("bot:zapped", ({ coins = 5 } = {}) => {
-      const bonusRes = recordBlitzRun({
-        id: `bot-${Date.now()}`,
-        count: 1,
-        averageScore: 100,
-        xpEarned: coins,
-        seconds: 1,
+  const refreshAccount = useCallback(async () => {
+    try {
+      const meRes = await api.me();
+      if (!meRes?.user) return;
+      setAuthUser(meRes.user);
+      const gs = await api.gameState().catch(() => null);
+      const xp = Number(meRes.user.xp || 0);
+      const level = Math.max(1, Math.floor(xp / 200) + 1);
+      setProfile({
+        alias: meRes.user.alias || "Operator",
+        level: meRes.user.rank_level || level,
+        xp,
+        credits: Number(meRes.user.coins ?? 250),
+        aeiScore: Number(meRes.user.aei_score ?? 0),
+        aeiBand: meRes.user.aei_band || "Recruit",
       });
-      playCoin();
-      return bonusRes;
-    });
-    return () => unsubBot();
-  }, []);
-
-  useEffect(() => {
-    for (const w of WORLDS) {
-      if (stats.totalXp >= w.requiredXp && !(state.unlockedWorlds || []).includes(w.id)) {
-        unlockWorldLocal(w.id);
+      if (gs?.inventory?.length) {
+        const dbOwned = gs.inventory.map((i) => i.id);
+        setUnlockedItemIds((prev) => Array.from(new Set([...prev, ...dbOwned])));
       }
+    } catch {
+      // Guest / unauthenticated session
     }
-  }, [stats.totalXp, state.unlockedWorlds]);
+  }, []);
 
   useEffect(() => {
-    let mounted = true;
-    api
-      .health()
-      .then((h) => {
-        if (!mounted) return;
-        setServerHealth({
-          checked: true,
-          dbStatus: h.db?.status || "unconfigured",
-          groqConfigured: Boolean(h.ai?.groqConfigured),
-          geminiConfigured: Boolean(h.ai?.geminiConfigured),
-          multiplayer: Boolean(h.multiplayer),
-        });
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setServerHealth((prev) => ({ ...prev, checked: true, dbStatus: "offline" }));
-      });
+    refreshAccount();
+  }, [refreshAccount]);
 
-    api
-      .me()
-      .then((res) => {
-        if (mounted && res?.user) setAuthUser(res.user);
-      })
-      .catch(() => {});
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const enterWorldMap = useCallback(() => {
-    setScreen("worldmap");
-    setActiveModal(null);
-  }, []);
-
-  const enterTerritory = useCallback((worldId) => {
-    setActiveWorldId(worldId);
-    setScreen("territory");
-    setActiveModal(null);
-  }, []);
-
-  const openMission = useCallback((challengeId, mode = "campaign") => {
-    const ch = typeof challengeId === "string" ? challengeById(challengeId) : challengeId;
-    if (!ch) return;
-    setActiveModal({ type: "mission", data: { challenge: ch, mode } });
-  }, []);
-
-  const saveMissionResult = useCallback(
-    async ({ challenge, evaluation, breakdown, response, mode = "campaign" }) => {
-      const next = recordSubmission({
-        challengeId: challenge.id,
-        score: evaluation.score,
-        efficiency: breakdown.efficiency,
-        grade: breakdown.grade,
-        xp: breakdown.xpEarned,
-        coins: breakdown.coinsEarned,
-        hintsUsed: breakdown.hintsUsed || 0,
-        turnsUsed: breakdown.turnsUsed || 0,
-        criteria: evaluation.criteria,
-        seconds: breakdown.secondsSpent || 120,
-        mode,
-      });
-
-      playResult(breakdown.efficiency);
-      gameEvents.emit("mission:cleared", {
-        challengeId: challenge.id,
-        xpEarned: breakdown.xpEarned,
-        isBoss: Boolean(challenge.isBoss && evaluation.score >= 60),
-      });
-      if (challenge.isBoss && evaluation.score >= 60) {
-        restoreWorldLocal(challenge.worldId);
-        playLevelUp();
-      }
-
+  const updateLoadout = useCallback(
+    async (patch) => {
+      const next = { ...loadout, ...patch };
+      setLoadout(next);
       if (authUser) {
-        api
-          .submitAttempt({
-            missionId: challenge.id,
-            mode: challenge.isBoss ? "boss" : mode === "training" ? "training" : "campaign",
-            domain: challenge.domain,
-            rubricScore: evaluation.score,
-            efficiency: breakdown.efficiency,
-            grade: breakdown.grade,
-            xpEarned: breakdown.xpEarned,
-            coinsEarned: breakdown.coinsEarned,
-            secondsSpent: breakdown.secondsSpent || 120,
-            hintsUsed: breakdown.hintsUsed || 0,
-            turnsUsed: breakdown.turnsUsed || 0,
-            evaluatorType: evaluation.evaluator || "deterministic",
-            responseJson: response,
-          })
-          .catch(() => {});
+        api.saveLoadout(next).catch(() => {});
       }
-      return next;
     },
-    [authUser],
+    [loadout, authUser],
   );
 
-  const collectWorldShard = useCallback(
-    (worldId, shardName) => {
-      const key = `collectible:${worldId}`;
-      if ((state.tutorialsCompleted || []).includes(key)) return false;
-      markTutorialComplete(key);
-      recordBlitzRun({
-        id: `shard-${worldId}`,
-        count: 1,
-        averageScore: 100,
-        xpEarned: 35,
-        seconds: 5,
-      });
-      playCoin();
-      return shardName;
+  const updateSettings = useCallback((patch) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const launchMatch = useCallback(
+    (modeId = selectedMode, mission = null) => {
+      setSelectedMode(modeId);
+      setActiveMission(mission);
+      setLastMatchSummary(null);
+      setActiveMenu(null);
+      setScreen("playing");
     },
-    [state.tutorialsCompleted],
+    [selectedMode],
   );
 
-  const value = {
-    state,
-    stats,
-    badges,
-    recommended,
-    t,
-    screen,
-    setScreen,
-    activeWorldId,
-    activeWorld,
-    setActiveWorldId,
-    activeModal,
-    setActiveModal,
-    authUser,
-    setAuthUser,
-    serverHealth,
-    hasProgress,
-    enterWorldMap,
-    enterTerritory,
-    openMission,
-    saveMissionResult,
-    collectWorldShard,
-    actions: {
-      updateProfile: (patch) => {
-        updateProfile(patch);
-        if (authUser) api.updateMe({ profile: patch }).catch(() => {});
-      },
-      updateAccessibility: (patch) => {
-        updateAccessibility(patch);
-        if (authUser) api.updateMe({ settings: patch }).catch(() => {});
-      },
-      completeTutorial: (tutId) => markTutorialComplete(tutId),
-      unlockSkill: (skillId) => {
-        unlockSkillNodeLocal(skillId);
-        playLevelUp();
-      },
-      claimDailyBonus: () => {
-        const res = claimDailyBonusLocal();
-        if (!res.alreadyClaimed) playCoin();
-        if (authUser) api.claimDaily().catch(() => {});
-        return res;
-      },
-      buyItem: (item) => {
-        const res = purchaseItemLocal(item);
-        if (res.ok) playCoin();
-        if (authUser) api.buyItem({ itemId: item.id, idempotencyKey: `${item.id}-${Date.now()}` }).catch(() => {});
-        return res;
-      },
-      equipItem: (slot, itemId) => equipItemLocal(slot, itemId),
-      resetProgress: () => resetArenaState(),
+  const recordMatchOutcome = useCallback(
+    async (summary) => {
+      setLastMatchSummary(summary);
+      if (authUser) {
+        try {
+          const res = await api.completeMatch({
+            mode: summary.mode,
+            mapId: "sector-zero-outpost",
+            kills: summary.kills,
+            tasksUnlocked: summary.tasksUnlocked,
+            aeiMatchScore: summary.aeiMatchScore,
+            survivedSeconds: summary.survivedSeconds,
+            placement: summary.won ? 1 : 4,
+            won: summary.won,
+          });
+          await refreshAccount();
+          return res;
+        } catch {
+          // Fall back to returning summary cleanly
+        }
+      }
+      const nextXp = profile.xp + (summary.xpEarned || 0);
+      setProfile((prev) => ({
+        ...prev,
+        xp: nextXp,
+        level: Math.max(1, Math.floor(nextXp / 200) + 1),
+        credits: prev.credits + (summary.creditsEarned || 0),
+        aeiScore: summary.aeiMatchScore || prev.aeiScore,
+      }));
+      return summary;
     },
-  };
+    [authUser, profile.xp, refreshAccount],
+  );
 
-  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+  const applyRewardDelta = useCallback(({ xp = 0, credits = 0, aeiScore = null, aeiBand = null }) => {
+    setProfile((prev) => {
+      const totalXp = prev.xp + xp;
+      return {
+        ...prev,
+        xp: totalXp,
+        level: Math.max(1, Math.floor(totalXp / 200) + 1),
+        credits: prev.credits + credits,
+        aeiScore: typeof aeiScore === "number" ? aeiScore : prev.aeiScore,
+        aeiBand: aeiBand || prev.aeiBand,
+      };
+    });
+  }, []);
+
+  return (
+    <GameContext.Provider
+      value={{
+        screen,
+        setScreen,
+        selectedMode,
+        setSelectedMode,
+        activeMenu,
+        setActiveMenu,
+        authUser,
+        setAuthUser,
+        refreshAccount,
+        profile,
+        setProfile,
+        loadout,
+        updateLoadout,
+        unlockedItemIds,
+        setUnlockedItemIds,
+        settings,
+        updateSettings,
+        activeMission,
+        multiplayerRoom,
+        setMultiplayerRoom,
+        lastMatchSummary,
+        setLastMatchSummary,
+        launchMatch,
+        recordMatchOutcome,
+        applyRewardDelta,
+      }}
+    >
+      {children}
+    </GameContext.Provider>
+  );
 }
 
 export function useGame() {

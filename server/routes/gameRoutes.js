@@ -2,9 +2,12 @@ import { Router } from "express";
 import {
   buyShopItem,
   claimDailyBonus,
+  completeMatch,
+  getEquipmentCatalog,
   getGameState,
   getLeaderboard,
   listShopCatalog,
+  savePlayerLoadout,
   submitAssessment,
   submitAttempt,
   unlockSkill,
@@ -17,6 +20,9 @@ router.get("/state", requireAuth, getGameState);
 router.post("/attempts", requireAuth, submitAttempt);
 router.post("/assessments", requireAuth, submitAssessment);
 router.get("/shop", listShopCatalog);
+router.get("/equipment", getEquipmentCatalog);
+router.post("/loadout", requireAuth, savePlayerLoadout);
+router.post("/matches/complete", requireAuth, completeMatch);
 router.post("/shop/buy", requireAuth, buyShopItem);
 router.post("/daily-bonus", requireAuth, claimDailyBonus);
 router.post("/skills/unlock", requireAuth, unlockSkill);

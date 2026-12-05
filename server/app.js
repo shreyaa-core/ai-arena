@@ -8,6 +8,7 @@ import { errorHandler, securityMiddleware } from "./middleware/security.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import challengeRoutes from "./routes/challengeRoutes.js";
 import gameRoutes from "./routes/gameRoutes.js";
 import passportRoutes from "./routes/passportRoutes.js";
 import { getAiCapabilities } from "./services/ai/aiGateway.js";
@@ -36,6 +37,7 @@ export function createApp() {
 
   app.use("/api/auth", authRoutes);
   app.use("/api/game", gameRoutes);
+  app.use("/api/challenges", challengeRoutes);
   app.use("/api/ai", aiRoutes);
   app.use("/api/passport", passportRoutes);
   app.use("/api/admin", adminRoutes);

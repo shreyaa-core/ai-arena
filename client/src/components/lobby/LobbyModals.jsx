@@ -1,0 +1,497 @@
+import { useEffect, useState } from "react";
+import { X, Check, Lock, Users, LogOut } from "lucide-react";
+import { toast } from "sonner";
+import {
+  ARMOR_CATALOG,
+  CHARACTER_ARCHETYPES,
+  HAIR_STYLES,
+  MISSIONS_OPS,
+  OUTFIT_CATALOG,
+  SKIN_TONES,
+  WEAPON_CATALOG,
+} from "../../data/armory.js";
+import { useGame } from "../../context/GameContext.jsx";
+import { api } from "../../services/apiClient.js";
+import { getSocket } from "../../services/socketService.js";
+import { Button } from "../ui/button.jsx";
+import { Input } from "../ui/input.jsx";
+
+function ModalFrame({ title, subtitle, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
+      <div className="tactical-panel flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#2C3542] bg-[#10141A] px-5 py-3.5">
+          <div>
+            <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">{title}</h2>
+            {subtitle && <p className="font-mono text-xs text-[#8F9AA8]">{subtitle}</p>}
+          </div>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close Menu">
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="overflow-y-auto p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function LobbyModals() {
+  const {
+    activeMenu,
+    setActiveMenu,
+    profile,
+    setProfile,
+    loadout,
+    updateLoadout,
+    unlockedItemIds,
+    setUnlockedItemIds,
+    settings,
+    updateSettings,
+    authUser,
+    setAuthUser,
+    refreshAccount,
+    launchMatch,
+    selectedMode,
+    multiplayerRoom,
+    setMultiplayerRoom,
+  } = useGame();
+
+  const [leaderEntries, setLeaderEntries] = useState([]);
+  const [authTab, setAuthTab] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [aliasInput, setAliasInput] = useState(profile.alias);
+  const [roomCodeInput, setRoomCodeInput] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (activeMenu === "leaderboard") {
+      api.leaderboard().then((r) => setLeaderEntries(r.entries || [])).catch(() => setLeaderEntries([]));
+    }
+  }, [activeMenu]);
+
+  if (!activeMenu) return null;
+  const close = () => setActiveMenu(null);
+
+  const handleEquipOrBuy = async (item) => {
+    const owned = unlockedItemIds.includes(item.id) || item.priceCredits === 0;
+    if (!owned) {
+      if (profile.credits < item.priceCredits) {
+        toast.error(`Need ${item.priceCredits} Credits.`);
+        return;
+      }
+      if (authUser) {
+        try {
+          await api.buyItem({ itemId: item.id, idempotencyKey: `eq-${item.id}-${Date.now()}` });
+          await refreshAccount();
+        } catch {
+          // Local credit deduction when unseeded item
+        }
+      } else {
+        setProfile((p) => ({ ...p, credits: p.credits - item.priceCredits }));
+      }
+      setUnlockedItemIds((prev) => Array.from(new Set([...prev, item.id])));
+      toast.success(`Unlocked ${item.name}`);
+    }
+
+    if (item.slot === "primary_weapon") updateLoadout({ primaryWeaponId: item.id });
+    if (item.slot === "secondary_weapon") updateLoadout({ secondaryWeaponId: item.id });
+    if (item.slot === "armor") updateLoadout({ armorId: item.id });
+    if (item.slot === "outfit") updateLoadout({ outfitId: item.id });
+  };
+
+  if (activeMenu === "customize") {
+    return (
+      <ModalFrame title="Character & Equipment" subtitle="Operator Loadout Configuration" onClose={close}>
+        <div className="space-y-5 text-sm">
+          <div>
+            <p className="mb-2 font-mono text-xs uppercase text-[#8F9AA8]">Playable Operator</p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {CHARACTER_ARCHETYPES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => updateLoadout({ characterArchetype: c.id })}
+                  className={`border p-3 text-left ${
+                    loadout.characterArchetype === c.id
+                      ? "border-[#D99B26] bg-[#3F4A3C]"
+                      : "border-[#2B3440] bg-[#161C24]"
+                  }`}
+                >
+                  <div className="font-bold text-white">{c.name} ({c.gender})</div>
+                  <div className="text-xs text-[#94A3B8]">{c.role}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 font-mono text-xs uppercase text-[#8F9AA8]">Skin Tone</p>
+              <div className="flex flex-wrap gap-2">
+                {SKIN_TONES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => updateLoadout({ skinTone: s.hex })}
+                    className={`flex items-center gap-2 border px-3 py-1.5 text-xs ${
+                      loadout.skinTone === s.hex ? "border-[#D99B26] bg-[#242D38]" : "border-[#2B3440] bg-[#161C24]"
+                    }`}
+                  >
+                    <span className="h-3.5 w-3.5 rounded-full border border-white/40" style={{ backgroundColor: s.hex }} />
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 font-mono text-xs uppercase text-[#8F9AA8]">Hair Style</p>
+              <div className="flex flex-wrap gap-2">
+                {HAIR_STYLES.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => updateLoadout({ hairStyle: h.id })}
+                    className={`border px-3 py-1.5 text-xs ${
+                      loadout.hairStyle === h.id ? "border-[#D99B26] bg-[#3F4A3C]" : "border-[#2B3440] bg-[#161C24]"
+                    }`}
+                  >
+                    {h.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 font-mono text-xs uppercase text-[#8F9AA8]">Combat Uniform</p>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {OUTFIT_CATALOG.map((o) => {
+                const equipped = loadout.outfitId === o.id;
+                const owned = unlockedItemIds.includes(o.id) || o.priceCredits === 0;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => handleEquipOrBuy(o)}
+                    className={`border p-3 text-left ${equipped ? "border-[#D99B26] bg-[#3F4A3C]" : "border-[#2B3440] bg-[#161C24]"}`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold text-white">
+                      <span>{o.name}</span>
+                      {equipped && <Check className="h-3.5 w-3.5 text-[#D99B26]" />}
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] text-[#94A3B8]">
+                      {owned ? "Owned" : `${o.priceCredits} Credits`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 font-mono text-xs uppercase text-[#8F9AA8]">Primary Weapon</p>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {WEAPON_CATALOG.filter((w) => w.slot === "primary_weapon").map((w) => {
+                const equipped = loadout.primaryWeaponId === w.id;
+                const owned = unlockedItemIds.includes(w.id) || w.priceCredits === 0;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => handleEquipOrBuy(w)}
+                    className={`border p-3 text-left ${equipped ? "border-[#D99B26] bg-[#3F4A3C]" : "border-[#2B3440] bg-[#161C24]"}`}
+                  >
+                    <div className="font-bold text-white">{w.name}</div>
+                    <div className="mt-1 font-mono text-[11px] text-[#94A3B8]">
+                      DMG {w.damage} · MAG {w.magSize}
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] text-[#D99B26]">
+                      {equipped ? "Equipped" : owned ? "Select" : `Unlock ${w.priceCredits} Cr`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </ModalFrame>
+    );
+  }
+
+  if (activeMenu === "missions") {
+    return (
+      <ModalFrame title="Field Operations" subtitle="Structured Outpost Missions" onClose={close}>
+        <div className="space-y-3">
+          {MISSIONS_OPS.map((op) => (
+            <div key={op.id} className="flex flex-wrap items-center justify-between gap-4 border border-[#2C3542] bg-[#141A21] p-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="border border-[#D99B26]/50 px-2 py-0.5 font-mono text-[11px] text-[#D99B26]">
+                    {op.difficulty}
+                  </span>
+                  <h3 className="text-base font-bold text-white">{op.title}</h3>
+                </div>
+                <p className="mt-1 text-xs text-[#94A3B8]">{op.objectiveSummary}</p>
+                <p className="mt-1 font-mono text-[11px] text-[#CBD5E1]">
+                  Reward: +{op.rewardXp} XP · +{op.rewardCredits} Credits
+                </p>
+              </div>
+              <Button variant="hero" size="sm" onClick={() => launchMatch("mission", op)}>
+                Deploy
+              </Button>
+            </div>
+          ))}
+        </div>
+      </ModalFrame>
+    );
+  }
+
+  if (activeMenu === "inventory") {
+    const allItems = [...WEAPON_CATALOG, ...ARMOR_CATALOG, ...OUTFIT_CATALOG];
+    return (
+      <ModalFrame title="Armory & Inventory" subtitle={`Available Balance: ${profile.credits} Credits`} onClose={close}>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {allItems.map((it) => {
+            const owned = unlockedItemIds.includes(it.id) || it.priceCredits === 0;
+            const isEq =
+              loadout.primaryWeaponId === it.id ||
+              loadout.secondaryWeaponId === it.id ||
+              loadout.armorId === it.id ||
+              loadout.outfitId === it.id;
+            return (
+              <div key={it.id} className="flex items-center justify-between border border-[#2B3440] bg-[#141A21] p-3">
+                <div>
+                  <div className="text-sm font-bold text-white">{it.name}</div>
+                  <div className="font-mono text-[11px] uppercase text-[#8F9AA8]">
+                    {it.slot.replace("_", " ")} · Tier {it.tier}
+                  </div>
+                </div>
+                <Button size="sm" variant={isEq ? "default" : owned ? "outline" : "hero"} onClick={() => handleEquipOrBuy(it)}>
+                  {!owned && <Lock className="h-3 w-3" />}
+                  {isEq ? "Equipped" : owned ? "Equip" : `${it.priceCredits} Cr`}
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </ModalFrame>
+    );
+  }
+
+  if (activeMenu === "leaderboard") {
+    return (
+      <ModalFrame title="Global Leaderboard" subtitle="Top Ranked Operators by AEI & Experience" onClose={close}>
+        {leaderEntries.length === 0 ? (
+          <p className="text-sm text-[#94A3B8]">No ranked records submitted yet. Complete a deployment to post a score.</p>
+        ) : (
+          <table className="w-full text-left font-mono text-xs">
+            <thead>
+              <tr className="border-b border-[#2C3542] text-[#8F9AA8]">
+                <th className="py-2">#</th>
+                <th>Operator</th>
+                <th>Rank</th>
+                <th>AEI</th>
+                <th>XP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {leaderEntries.map((row, idx) => (
+                <tr key={row.user_id || idx} className="border-b border-[#202731] text-white">
+                  <td className="py-2 text-[#D99B26]">{idx + 1}</td>
+                  <td>{row.alias}</td>
+                  <td>{row.rank_title}</td>
+                  <td>{row.aei_score || row.average_efficiency || 0}</td>
+                  <td>{row.total_xp || 0}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </ModalFrame>
+    );
+  }
+
+  if (activeMenu === "settings") {
+    return (
+      <ModalFrame title="Settings" subtitle="Audio, Graphics, Controls & Accessibility" onClose={close}>
+        <div className="space-y-4 text-xs">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="space-y-1">
+              <span className="font-mono uppercase text-[#94A3B8]">Master Volume ({Math.round(settings.masterVolume * 100)}%)</span>
+              <input type="range" min="0" max="1" step="0.05" value={settings.masterVolume} onChange={(e) => updateSettings({ masterVolume: Number(e.target.value) })} className="w-full" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono uppercase text-[#94A3B8]">Music Volume ({Math.round(settings.musicVolume * 100)}%)</span>
+              <input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} onChange={(e) => updateSettings({ musicVolume: Number(e.target.value) })} className="w-full" />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono uppercase text-[#94A3B8]">SFX Volume ({Math.round(settings.sfxVolume * 100)}%)</span>
+              <input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume} onChange={(e) => updateSettings({ sfxVolume: Number(e.target.value) })} className="w-full" />
+            </label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-1.5 font-mono uppercase text-[#94A3B8]">Graphics Preset</p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {["low", "medium", "high", "ultra"].map((preset) => (
+                  <Button
+                    key={preset}
+                    size="sm"
+                    variant={settings.graphicsPreset === preset ? "hero" : "outline"}
+                    onClick={() => updateSettings({ graphicsPreset: preset })}
+                  >
+                    {preset}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <label className="space-y-1">
+              <span className="font-mono uppercase text-[#94A3B8]">Camera Sensitivity ({settings.cameraSensitivity.toFixed(2)}x)</span>
+              <input type="range" min="0.4" max="2.2" step="0.05" value={settings.cameraSensitivity} onChange={(e) => updateSettings({ cameraSensitivity: Number(e.target.value) })} className="w-full" />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Button size="sm" variant={settings.subtitlesEnabled ? "default" : "outline"} onClick={() => updateSettings({ subtitlesEnabled: !settings.subtitlesEnabled })}>
+              Subtitles: {settings.subtitlesEnabled ? "ON" : "OFF"}
+            </Button>
+            <Button size="sm" variant={settings.reducedMotion ? "default" : "outline"} onClick={() => updateSettings({ reducedMotion: !settings.reducedMotion })}>
+              Reduced Motion: {settings.reducedMotion ? "ON" : "OFF"}
+            </Button>
+            <Button size="sm" variant={settings.showFps ? "default" : "outline"} onClick={() => updateSettings({ showFps: !settings.showFps })}>
+              Measured FPS Counter: {settings.showFps ? "ON" : "OFF"}
+            </Button>
+          </div>
+
+          <div className="border-t border-[#2C3542] pt-3">
+            <p className="mb-2 font-mono uppercase text-[#8F9AA8]">Controls Reference</p>
+            <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#CBD5E1] sm:grid-cols-3">
+              <span>Move: W / A / S / D</span>
+              <span>Sprint: Shift</span>
+              <span>Crouch: C</span>
+              <span>Jump: Space</span>
+              <span>Interact / Unlock: E</span>
+              <span>Reload: R · Shoot: LMB</span>
+            </div>
+          </div>
+        </div>
+      </ModalFrame>
+    );
+  }
+
+  if (activeMenu === "multiplayer") {
+    const createRoom = (isPrivate = false) => {
+      const sock = getSocket();
+      sock.emit("room:create", { alias: profile.alias, userId: authUser?.id || null, mode: selectedMode, isPrivate, archetype: loadout.characterArchetype }, (res) => {
+        if (res?.ok) setMultiplayerRoom(res.room);
+      });
+    };
+    const joinRoom = () => {
+      const sock = getSocket();
+      sock.emit("room:join", { code: roomCodeInput, alias: profile.alias, userId: authUser?.id || null, archetype: loadout.characterArchetype }, (res) => {
+        if (!res?.ok) {
+          toast.error(res?.error || "Unable to join room");
+          return;
+        }
+        setMultiplayerRoom(res.room);
+      });
+    };
+    const matchmake = () => {
+      const sock = getSocket();
+      sock.emit("room:matchmake", { alias: profile.alias, userId: authUser?.id || null, mode: selectedMode, archetype: loadout.characterArchetype }, (res) => {
+        if (res?.ok) {
+          setMultiplayerRoom(res.room);
+        } else {
+          createRoom(false);
+        }
+      });
+    };
+
+    return (
+      <ModalFrame title="Multiplayer Staging" subtitle={`Mode: ${selectedMode} · Authoritative Room Capacity: Up to 6 Players`} onClose={close}>
+        {!multiplayerRoom ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="hero" onClick={matchmake}><Users className="h-4 w-4" /> Quick Matchmake</Button>
+              <Button variant="outline" onClick={() => createRoom(true)}>Create Private Room</Button>
+            </div>
+            <div className="flex gap-2">
+              <Input value={roomCodeInput} onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())} placeholder="Enter 6-character Room Code" />
+              <Button variant="default" onClick={joinRoom}>Join</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border border-[#2C3542] bg-[#141A21] p-3">
+              <div>
+                <div className="font-mono text-xs text-[#8F9AA8]">ROOM CODE</div>
+                <div className="font-mono text-xl font-bold text-[#D99B26]">{multiplayerRoom.code}</div>
+              </div>
+              <Button variant="hero" onClick={() => { getSocket().emit("room:start", { code: multiplayerRoom.code }); launchMatch(selectedMode); }}>
+                Deploy Match
+              </Button>
+            </div>
+            <div className="space-y-1.5">
+              {multiplayerRoom.players.map((p) => (
+                <div key={p.socketId} className="flex justify-between border border-[#232B36] bg-[#161C24] px-3 py-2 text-xs">
+                  <span className="font-bold text-white">{p.alias}</span>
+                  <span className="font-mono text-[#94A3B8]">{p.squadTeam}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </ModalFrame>
+    );
+  }
+
+  // Auth / Profile modal
+  const submitAuth = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      if (authTab === "register") {
+        await api.register({ email, password, alias: aliasInput || profile.alias });
+      } else {
+        await api.login({ email, password });
+      }
+      await refreshAccount();
+      toast.success("Operator signed in.");
+      close();
+    } catch (err) {
+      toast.error(err?.message || "Authentication failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ModalFrame title="Operator Account" subtitle="Profile & Cloud Progress" onClose={close}>
+      {authUser ? (
+        <div className="space-y-4 text-sm">
+          <p>Signed in as <strong className="text-white">{authUser.alias}</strong> ({authUser.email})</p>
+          <Button variant="destructive" onClick={async () => { await api.logout(); setAuthUser(null); close(); }}>
+            <LogOut className="h-4 w-4" /> Sign Out
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={submitAuth} className="space-y-3">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={authTab === "login" ? "hero" : "outline"} onClick={() => setAuthTab("login")}>Sign In</Button>
+            <Button type="button" size="sm" variant={authTab === "register" ? "hero" : "outline"} onClick={() => setAuthTab("register")}>Create Account</Button>
+          </div>
+          {authTab === "register" && (
+            <Input value={aliasInput} onChange={(e) => setAliasInput(e.target.value)} placeholder="Operator Callsign" required />
+          )}
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email Address" required />
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 8 chars)" required />
+          <Button type="submit" variant="hero" disabled={busy}>{busy ? "Authenticating..." : authTab === "login" ? "Sign In" : "Register"}</Button>
+        </form>
+      )}
+    </ModalFrame>
+  );
+}

@@ -7,16 +7,14 @@
 @source "../";
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -30,50 +28,33 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-highlight: var(--highlight);
-  --color-gold: var(--gold);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
   --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Share Tech Mono", ui-monospace, monospace;
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.35rem;
-  --text-sm: 1rem;
-  --text-sm--line-height: 1.45rem;
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.6rem;
 }
 
 /*
- * PUBG / Free Fire Tactical Battlegrounds Palette:
- * Drop-Zone Obsidian #0B1017 | Tactical Armor Slate #151D28 | Airdrop Gold #F59E0B | Strike Green #22C55E | Safe Zone Cyan #38BDF8
+ * AAA Tactical Military Palette:
+ * Dark Charcoal #0D1014 | Tactical Slate #171D25 | Military Olive #4A5842 | Muted Steel #27303B | Restrained Amber #D99B26
  */
 :root {
-  --radius: 0.625rem;
-  --background: #0b1017;
-  --foreground: #f8fafc;
-  --card: #131b26;
-  --card-foreground: #f8fafc;
-  --popover: #17202d;
-  --popover-foreground: #f8fafc;
-  --primary: #22c55e;
-  --primary-foreground: #052e16;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #1b2432;
-  --muted-foreground: #94a3b8;
-  --accent: #243144;
-  --accent-foreground: #ffffff;
-  --destructive: #ef4444;
+  --background: #0d1014;
+  --foreground: #e6ebf2;
+  --card: #151b22;
+  --card-foreground: #e6ebf2;
+  --primary: #d99b26;
+  --primary-foreground: #0d1014;
+  --secondary: #1e252e;
+  --secondary-foreground: #d8dee9;
+  --muted: #1b222a;
+  --muted-foreground: #8f9aa8;
+  --accent: #3f4a3c;
+  --accent-foreground: #f2f5f8;
+  --destructive: #c43c3c;
   --destructive-foreground: #ffffff;
-  --border: rgba(245, 158, 11, 0.34);
-  --input: rgba(56, 189, 248, 0.36);
-  --ring: #f59e0b;
-  --highlight: #22c55e;
-  --gold: #f59e0b;
-  --success: #22c55e;
-  --warning: #f59e0b;
+  --border: #2c3542;
+  --input: #2c3542;
+  --ring: #d99b26;
 }
 
 @layer base {
@@ -84,26 +65,25 @@
   body,
   #root {
     height: 100%;
-    font-size: 16.5px;
+    font-size: 16px;
     color-scheme: dark;
     background-color: var(--background);
     color: var(--foreground);
     font-family: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    user-select: none;
   }
-  button,
   input,
-  textarea,
-  select {
+  textarea {
+    user-select: text;
     font-family: inherit;
   }
   h1,
   h2,
-  h3,
-  h4 {
+  h3 {
     font-family: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: 0.02em;
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -111,20 +91,14 @@
   }
 }
 
-/* Accessibility Modes */
-.a11y-high-contrast {
-  --background: #090604;
-  --card: #1a120b;
-  --secondary: #2a1d13;
-  --foreground: #ffffff;
-  --muted-foreground: #fde68a;
-  --border: rgba(251, 191, 36, 0.65);
-  --highlight: #34d399;
-  --gold: #fbbf24;
+.tactical-panel {
+  background: rgba(19, 24, 31, 0.92);
+  border: 1px solid #2e3744;
 }
 
-.a11y-large-text {
-  font-size: 20px;
+.tactical-bar {
+  background: rgba(13, 16, 20, 0.88);
+  border-bottom: 1px solid #29323d;
 }
 
 .a11y-reduced-motion *,
@@ -133,56 +107,4 @@
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.hud-panel {
-  background: linear-gradient(180deg, rgba(21, 29, 40, 0.94), rgba(11, 16, 23, 0.96));
-  backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(245, 158, 11, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 26px rgba(0, 0, 0, 0.68);
-}
-
-.game-dialogue-box {
-  background: linear-gradient(180deg, rgba(23, 32, 45, 0.97), rgba(11, 16, 23, 0.98));
-  border: 2px solid rgba(245, 158, 11, 0.58);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 48px rgba(0, 0, 0, 0.82);
-}
-
-.temple-title-crest {
-  text-shadow: 0 4px 0 #78350f, 0 8px 26px rgba(245, 158, 11, 0.45);
-}
-
-@keyframes mascotFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes mascotWave {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-22deg); }
-}
-
-@keyframes mascotScan {
-  0%, 100% { transform: translateY(-5px); opacity: 0.45; }
-  50% { transform: translateY(5px); opacity: 1; }
-}
-
-.mascot-float {
-  animation: mascotFloat 2.4s ease-in-out infinite;
-}
-
-.mascot-arm-left {
-  animation: mascotWave 0.65s ease-in-out infinite;
-}
-
-.mascot-arm-right {
-  animation: mascotWave 0.65s ease-in-out infinite reverse;
-}
-
-.mascot-scan-line {
-  animation: mascotScan 0.7s ease-in-out infinite;
 }

@@ -1,0 +1,231 @@
+export const GAME_MODES = [
+  {
+    id: "solo-survival",
+    label: "Solo Survival",
+    map: "Sector Zero Outpost",
+    capacity: "Solo vs Tactical NPCs",
+    description: "Infiltrate the abandoned outpost, unlock gear via AI challenges, and reach extraction.",
+    enabled: true,
+  },
+  {
+    id: "training-ground",
+    label: "Training Ground",
+    map: "Combat Range Alpha",
+    capacity: "Safe Practice",
+    description: "Learn movement, third-person aiming, and guided AI efficiency challenges without pressure.",
+    enabled: true,
+  },
+  {
+    id: "battle-royale",
+    label: "AI Battle Royale",
+    map: "Sector Zero Perimeter",
+    capacity: "Up to 6 Players (Tested)",
+    description: "Outlast rivals inside a shrinking perimeter while unlocking tactical crates via AI clearance.",
+    enabled: true,
+  },
+  {
+    id: "squad",
+    label: "Squad Mode",
+    map: "Sector Zero Co-op",
+    capacity: "2-4 Players Squad",
+    description: "Coordinate as Alpha Squad, revive fallen allies via AI triage, and hold objectives.",
+    enabled: true,
+  },
+  {
+    id: "ranked",
+    label: "Ranked Arena",
+    map: "Outpost Competitive",
+    capacity: "Standardized Difficulty",
+    description: "Server-validated standardized difficulty and unified AEI scoring.",
+    enabled: true,
+  },
+  {
+    id: "mission",
+    label: "Mission Mode",
+    map: "Sector Zero Operations",
+    capacity: "Objective Ops",
+    description: "Complete multi-checkpoint outpost operations with escalating AI efficiency objectives.",
+    enabled: true,
+  },
+];
+
+export const CHARACTER_ARCHETYPES = [
+  {
+    id: "male-operator",
+    name: "Kaelen Vance",
+    gender: "Male",
+    role: "Recon Operator",
+    modelUrl: "/assets/models/Soldier.glb",
+    scale: 1.0,
+    basePrimary: "#4A5842",
+  },
+  {
+    id: "female-sentinel",
+    name: "Aria Sato",
+    gender: "Female",
+    role: "Field Sentinel",
+    modelUrl: "/assets/models/Michelle.glb",
+    scale: 1.0,
+    basePrimary: "#2B3542",
+  },
+];
+
+export const SKIN_TONES = [
+  { id: "light", label: "Fair", hex: "#E4BDA3" },
+  { id: "warm", label: "Olive", hex: "#D6A582" },
+  { id: "tan", label: "Bronze", hex: "#AE7A58" },
+  { id: "deep", label: "Deep", hex: "#6F4832" },
+];
+
+export const HAIR_STYLES = [
+  { id: "tactical-short", label: "Tactical Cut", tint: "#1E242C" },
+  { id: "raven-tied", label: "Field Knot", tint: "#141619" },
+  { id: "ash-buzz", label: "Ash Crop", tint: "#64748B" },
+  { id: "copper-fade", label: "Russet Trim", tint: "#7C3F23" },
+];
+
+export const OUTFIT_CATALOG = [
+  {
+    id: "outfit-olive-recon",
+    name: "Recon Olive Fatigues",
+    slot: "outfit",
+    tier: 1,
+    priceCredits: 0,
+    primaryHex: "#4A5842",
+    accentHex: "#D99B26",
+  },
+  {
+    id: "outfit-night-ops",
+    name: "Charcoal Spec-Ops",
+    slot: "outfit",
+    tier: 2,
+    priceCredits: 160,
+    primaryHex: "#202630",
+    accentHex: "#94A3B8",
+  },
+  {
+    id: "outfit-desert-ranger",
+    name: "Arid Sandstorm Kit",
+    slot: "outfit",
+    tier: 2,
+    priceCredits: 200,
+    primaryHex: "#7A6A53",
+    accentHex: "#D99B26",
+  },
+];
+
+export const WEAPON_CATALOG = [
+  {
+    id: "weapon-mk18",
+    name: "MK-18 Assault Carbine",
+    slot: "primary_weapon",
+    tier: 1,
+    priceCredits: 0,
+    damage: 24,
+    fireRateMs: 135,
+    magSize: 30,
+    reserveMax: 120,
+    range: 72,
+    spread: 0.025,
+    length: 0.68,
+    color: "#333A45",
+  },
+  {
+    id: "weapon-vector",
+    name: "Vector Tactical SMG",
+    slot: "primary_weapon",
+    tier: 2,
+    priceCredits: 180,
+    damage: 18,
+    fireRateMs: 90,
+    magSize: 36,
+    reserveMax: 144,
+    range: 48,
+    spread: 0.038,
+    length: 0.52,
+    color: "#2B303A",
+  },
+  {
+    id: "weapon-m24",
+    name: "M24 Marksman Rifle",
+    slot: "primary_weapon",
+    tier: 3,
+    priceCredits: 320,
+    damage: 66,
+    fireRateMs: 650,
+    magSize: 8,
+    reserveMax: 40,
+    range: 125,
+    spread: 0.006,
+    length: 0.92,
+    color: "#3F4A3C",
+  },
+  {
+    id: "weapon-p226",
+    name: "P226 Sidearm",
+    slot: "secondary_weapon",
+    tier: 1,
+    priceCredits: 0,
+    damage: 20,
+    fireRateMs: 250,
+    magSize: 15,
+    reserveMax: 60,
+    range: 42,
+    spread: 0.02,
+    length: 0.28,
+    color: "#1F242B",
+  },
+];
+
+export const ARMOR_CATALOG = [
+  { id: "armor-kevlar-1", name: "Standard Tactical Vest", slot: "armor", tier: 1, priceCredits: 0, maxShield: 50 },
+  { id: "armor-plate-2", name: "Composite Plate Carrier", slot: "armor", tier: 2, priceCredits: 220, maxShield: 85 },
+];
+
+export const MISSIONS_OPS = [
+  {
+    id: "op-sector-zero-recon",
+    title: "Operation: Signal Breach",
+    difficulty: "Beginner",
+    objectiveSummary: "Unlock 1 Supply Crate, breach the Restricted Building, and extract at the Helipad.",
+    tasksRequired: ["unlock_supply_crate", "enter_restricted_building", "unlock_extraction"],
+    rewardXp: 140,
+    rewardCredits: 90,
+  },
+  {
+    id: "op-intel-audit",
+    title: "Operation: Clean Telemetry",
+    difficulty: "Intermediate",
+    objectiveSummary: "Audit the Mission Terminal, access Intel Files, and eliminate 4 Patrol Hostiles.",
+    tasksRequired: ["access_mission_terminal", "access_intel"],
+    killsRequired: 4,
+    rewardXp: 190,
+    rewardCredits: 120,
+  },
+  {
+    id: "op-iron-outpost",
+    title: "Operation: Full Outpost Lockdown",
+    difficulty: "Advanced",
+    objectiveSummary: "Upgrade Armory gear, repair field armor, eliminate 6 hostiles, and secure extraction.",
+    tasksRequired: ["obtain_equipment", "repair_equipment", "unlock_extraction"],
+    killsRequired: 6,
+    rewardXp: 260,
+    rewardCredits: 165,
+  },
+];
+
+export function weaponById(id) {
+  return WEAPON_CATALOG.find((w) => w.id === id) || WEAPON_CATALOG[0];
+}
+
+export function outfitById(id) {
+  return OUTFIT_CATALOG.find((o) => o.id === id) || OUTFIT_CATALOG[0];
+}
+
+export function armorById(id) {
+  return ARMOR_CATALOG.find((a) => a.id === id) || ARMOR_CATALOG[0];
+}
+
+export function archetypeById(id) {
+  return CHARACTER_ARCHETYPES.find((c) => c.id === id) || CHARACTER_ARCHETYPES[0];
+}

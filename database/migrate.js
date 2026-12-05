@@ -32,9 +32,17 @@ async function runMigrate() {
 
   try {
     const schemaPath = path.join(__dirname, "schema.sql");
-    const sql = await fs.readFile(schemaPath, "utf8");
-    await pool.query(sql);
-    console.log("[migrate] PostgreSQL schema applied successfully.");
+    await pool.query(await fs.readFile(schemaPath, "utf8"));
+
+    const migDir = path.join(__dirname, "migrations");
+    const files = (await fs.readdir(migDir)).filter((f) => f.endsWith(".sql")).sort();
+    for (const file of files) {
+      if (file === "001_initial_schema.sql") continue;
+      const sql = await fs.readFile(path.join(migDir, file), "utf8");
+      await pool.query(sql);
+      console.log(`[migrate] Applied migration ${file}`);
+    }
+    console.log("[migrate] All PostgreSQL migrations applied safely.");
   } catch (err) {
     console.error("[migrate] Failed to apply schema:", err.message);
     process.exitCode = 1;

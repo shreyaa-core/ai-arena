@@ -1,16 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../client/src/game3d/LobbyScene3D.jsx", () => ({
-  LobbyScene3D: ({ loadout }) => (
-    <div data-testid="lobby-3d-canvas" data-archetype={loadout?.characterArchetype} />
+vi.mock("../../client/src/game2d/LobbyScene2D.jsx", () => ({
+  LobbyScene2D: ({ loadout }) => (
+    <div data-testid="lobby-2d-canvas" data-archetype={loadout?.characterArchetype} />
   ),
 }));
 
-vi.mock("../../client/src/game3d/ArenaWorld3D.jsx", () => ({
-  ArenaWorld3D: ({ mode, paused, unlockedTaskIds }) => (
+vi.mock("../../client/src/game2d/ArenaWorld2D.jsx", () => ({
+  ArenaWorld2D: ({ mode, paused, unlockedTaskIds }) => (
     <div
-      data-testid="arena-3d-world"
+      data-testid="arena-2d-world"
       data-mode={mode}
       data-paused={String(paused)}
       data-unlocked={unlockedTaskIds.join(",")}
@@ -18,12 +18,12 @@ vi.mock("../../client/src/game3d/ArenaWorld3D.jsx", () => ({
   ),
 }));
 
-import { ChallengeTerminalModal } from "../../client/src/components/game3d/ChallengeTerminalModal.jsx";
+import { ChallengeTerminalModal } from "../../client/src/components/game2d/ChallengeTerminalModal.jsx";
 import { api } from "../../client/src/services/apiClient.js";
 import App from "../../client/src/App.jsx";
 
-describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", () => {
-  it("renders professional AAA tactical lobby without technical backend status leak", () => {
+describe("AI Arena 2D Lobby, Settings & Navigations, Arena HUD & AI Challenge Terminal", () => {
+  it("renders professional AAA tactical 2D lobby without technical backend status leak", () => {
     localStorage.clear();
     render(<App />);
 
@@ -47,7 +47,7 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     fireEvent.click(await screen.findByText(/Aria Sato \(Female\)/i));
     fireEvent.click(screen.getByRole("button", { name: /Close Menu/i }));
 
-    expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
+    expect(screen.getByTestId("lobby-2d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
   });
 
   it("shows all navigations and lets players change avatars directly inside Settings", async () => {
@@ -61,19 +61,19 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByRole("region", { name: /Avatar Selection/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText(/Aria Sato \(Female\)/i));
-    expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
+    expect(screen.getByTestId("lobby-2d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
 
     fireEvent.click(screen.getByRole("button", { name: /Lobby Hangar/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("deploys into 3D Solo Survival mode and renders minimal combat HUD controls", async () => {
+  it("deploys into 2D Solo Survival mode and renders minimal combat HUD controls", async () => {
     localStorage.clear();
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /Play Solo Survival/i }));
 
-    expect(await screen.findByTestId("arena-3d-world")).toHaveAttribute("data-mode", "solo-survival");
+    expect(await screen.findByTestId("arena-2d-world")).toHaveAttribute("data-mode", "solo-survival");
     expect(screen.getByLabelText(/Tactical Mini-Map/i)).toBeInTheDocument();
     expect(screen.getByText(/HEALTH/i)).toBeInTheDocument();
     expect(screen.getByText(/SHIELD/i)).toBeInTheDocument();

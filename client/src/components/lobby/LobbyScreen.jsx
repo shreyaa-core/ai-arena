@@ -1,34 +1,10 @@
-import React from "react";
 import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target } from "lucide-react";
 import { CHARACTER_ARCHETYPES, GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
 import { useGame } from "../../context/GameContext.jsx";
-import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
+import { LobbyScene2D } from "../../game2d/LobbyScene2D.jsx";
 import { playClick } from "../../utils/audio3d.js";
 import { Button } from "../ui/button.jsx";
 import { LobbyModals } from "./LobbyModals.jsx";
-
-class ViewportErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false };
-  }
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div
-          className="absolute inset-0 flex items-center justify-center bg-[#0D1014] text-xs uppercase tracking-widest text-[#64748B]"
-          aria-label="3D Viewport Fallback"
-        >
-          3D Viewport Standby
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 export function LobbyScreen() {
   const {
@@ -59,10 +35,8 @@ export function LobbyScreen() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014] text-[#E6EBF2]">
-      {/* Live Playable Third-Person 3D Outpost Alley Landing Viewport */}
-      <ViewportErrorBoundary>
-        <LobbyScene3D loadout={loadout} graphicsPreset={settings.graphicsPreset} />
-      </ViewportErrorBoundary>
+      {/* Live Playable 2D Outpost Alley Landing Backdrop & Characters */}
+      <LobbyScene2D loadout={loadout} />
 
       {/* Landing Overlay UI Shell */}
       <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-5 md:p-7">

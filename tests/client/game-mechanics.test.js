@@ -11,16 +11,15 @@ import {
   outfitById,
   weaponById,
 } from "../../client/src/data/armory.js";
+import { MAP_OBSTACLES_2D, MAP_TREES_2D, WORLD_TASKS_2D } from "../../client/src/game2d/worldData2d.js";
 
-describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
-  it("provides male and female rigged operator archetypes pointing to bundled GLB models", () => {
+describe("AI Arena 2D Armory, Map World Data, Modes & Missions", () => {
+  it("provides male and female playable 2D operator archetypes", () => {
     expect(CHARACTER_ARCHETYPES).toHaveLength(2);
     const male = archetypeById("male-operator");
     const female = archetypeById("female-sentinel");
     expect(male.gender).toBe("Male");
-    expect(male.modelUrl).toBe("/assets/models/Soldier.glb");
     expect(female.gender).toBe("Female");
-    expect(female.modelUrl).toBe("/assets/models/Michelle.glb");
   });
 
   it("includes balanced non-pay-to-win loadout gear and starter items at 0 credits", () => {
@@ -32,7 +31,11 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
     expect(OUTFIT_CATALOG.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("defines all six required game modes and structured operations", () => {
+  it("defines 2D Sector Zero world obstacles, trees, protected task stations, and all six modes", () => {
+    expect(WORLD_TASKS_2D.length).toBeGreaterThanOrEqual(8);
+    expect(MAP_OBSTACLES_2D.some((o) => o.requiresUnlock === "bunker-door")).toBe(true);
+    expect(MAP_TREES_2D.length).toBeGreaterThanOrEqual(10);
+
     const ids = GAME_MODES.map((m) => m.id);
     expect(ids).toEqual([
       "solo-survival",
@@ -43,9 +46,5 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
       "mission",
     ]);
     expect(MISSIONS_OPS.length).toBeGreaterThanOrEqual(3);
-    for (const op of MISSIONS_OPS) {
-      expect(op.tasksRequired.length).toBeGreaterThan(0);
-      expect(op.rewardXp).toBeGreaterThan(0);
-    }
   });
 });

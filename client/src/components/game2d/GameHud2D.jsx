@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X } from "lucide-react";
 import { weaponById } from "../../data/armory.js";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../game2d/worldData2d.js";
 import { SettingsPanel } from "../lobby/LobbyModals.jsx";
 import { Button } from "../ui/button.jsx";
 
@@ -16,7 +17,7 @@ function formatTimer(sec) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function GameHud3D({
+export function GameHud2D({
   mode,
   loadout,
   settings,
@@ -39,7 +40,6 @@ export function GameHud3D({
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4">
       {/* Top Row: Objective, Compass + Timer, Mini-Map Radar */}
       <div className="flex items-start justify-between gap-4">
-        {/* Top Left: Objective & Match State */}
         <div className="tactical-panel max-w-xs px-3.5 py-2.5 text-xs">
           <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#D99B26]">
             <Target className="h-3.5 w-3.5" /> Objective
@@ -50,7 +50,6 @@ export function GameHud3D({
           )}
         </div>
 
-        {/* Top Center: Compass & Timer */}
         <div className="flex flex-col items-center gap-1.5">
           <div className="tactical-panel flex items-center gap-4 px-4 py-1.5 font-mono text-xs">
             <span className="flex items-center gap-1 text-[#D99B26]">
@@ -70,18 +69,18 @@ export function GameHud3D({
           )}
         </div>
 
-        {/* Top Right: Mini-Map & Pause */}
+        {/* Top Right: 2D Tactical Mini-Map */}
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <div className="tactical-panel p-1.5">
-            <div className="relative h-28 w-28 overflow-hidden bg-[#0E1319]" aria-label="Tactical Mini-Map">
+            <div className="relative h-28 w-36 overflow-hidden bg-[#0E1319]" aria-label="Tactical Mini-Map">
               {mode === "battle-royale" && (
                 <div
                   className="absolute rounded-full border border-[#38BDF8]/70"
                   style={{
                     left: "50%",
                     top: "50%",
-                    width: `${(hud.zoneRadius / 85) * 100}%`,
-                    height: `${(hud.zoneRadius / 85) * 100}%`,
+                    width: `${((hud.zoneRadius * 2) / MAP_WIDTH) * 100}%`,
+                    height: `${((hud.zoneRadius * 2) / MAP_HEIGHT) * 100}%`,
                     transform: "translate(-50%, -50%)",
                   }}
                 />
@@ -93,8 +92,8 @@ export function GameHud3D({
                       key={en.id}
                       className="absolute h-1.5 w-1.5 rounded-full bg-[#EF4444]"
                       style={{
-                        left: `${((en.x + 85) / 170) * 100}%`,
-                        top: `${((en.z + 85) / 170) * 100}%`,
+                        left: `${(en.x / MAP_WIDTH) * 100}%`,
+                        top: `${(en.y / MAP_HEIGHT) * 100}%`,
                         transform: "translate(-50%, -50%)",
                       }}
                     />
@@ -103,8 +102,8 @@ export function GameHud3D({
               <span
                 className="absolute h-2.5 w-2.5 rounded-full border border-white bg-[#4ADE80]"
                 style={{
-                  left: `${(((hud.playerPos?.x || 0) + 85) / 170) * 100}%`,
-                  top: `${(((hud.playerPos?.z || 0) + 85) / 170) * 100}%`,
+                  left: `${((hud.playerPos?.x || 1080) / MAP_WIDTH) * 100}%`,
+                  top: `${((hud.playerPos?.y || 1080) / MAP_HEIGHT) * 100}%`,
                   transform: "translate(-50%, -50%)",
                 }}
               />
@@ -122,11 +121,11 @@ export function GameHud3D({
         </div>
       </div>
 
-      {/* Center Reticle + Interaction Prompt */}
+      {/* Interaction Prompt */}
       <div className="pointer-events-none flex flex-col items-center justify-center">
-        <div className="relative flex h-8 w-8 items-center justify-center">
-          <Crosshair className={`h-5 w-5 ${hitmarkerVisible ? "text-[#F59E0B]" : "text-white/75"}`} />
-        </div>
+        {hitmarkerVisible && (
+          <Crosshair className="h-6 w-6 text-[#F59E0B]" />
+        )}
         {hud.nearestTask && !paused && (
           <button
             type="button"
@@ -138,7 +137,7 @@ export function GameHud3D({
         )}
       </div>
 
-      {/* Bottom Row: Health & Shield (Left) | Weapon & Ammo (Right) */}
+      {/* Bottom Row: Health & Shield | Weapon & Ammo */}
       <div className="flex items-end justify-between gap-4">
         <div className="tactical-panel w-60 space-y-2 p-3">
           <div>
@@ -166,11 +165,11 @@ export function GameHud3D({
           <div className="font-mono text-2xl font-bold text-white">
             {hud.reloading ? "RELOADING" : `${hud.mag} / ${hud.reserve}`}
           </div>
-          <div className="font-mono text-[10px] text-[#8F9AA8]">LMB Shoot · RMB Aim · R Reload · E Unlock</div>
+          <div className="font-mono text-[10px] text-[#8F9AA8]">Mouse Aim · LMB Shoot · R Reload · E Unlock</div>
         </div>
       </div>
 
-      {/* Quick In-Game Inventory Drawer */}
+      {/* Quick Inventory Drawer */}
       {showInventory && (
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
           <div className="tactical-panel w-full max-w-md space-y-3 p-5">
@@ -199,7 +198,7 @@ export function GameHud3D({
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
           <div className="tactical-panel w-full max-w-sm space-y-3 p-5 text-center">
             <h2 className="font-display text-xl font-bold uppercase text-white">Deployment Paused</h2>
-            <p className="font-mono text-xs text-[#8F9AA8]">Click anywhere in the arena to lock mouse aim.</p>
+            <p className="font-mono text-xs text-[#8F9AA8]">Aim with mouse pointer · Left-Click to fire · E to unlock tasks.</p>
             <Button variant="hero" className="w-full" onClick={onTogglePause}>Resume Match</Button>
             <Button variant="outline" className="w-full" onClick={() => setShowInMatchSettings(true)}>
               <Settings className="h-4 w-4" /> Settings &amp; Avatars

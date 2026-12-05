@@ -55,8 +55,6 @@ export const CHARACTER_ARCHETYPES = [
     name: "Kaelen Vance",
     gender: "Male",
     role: "Recon Operator",
-    modelUrl: "/assets/models/Soldier.glb",
-    scale: 1.0,
     basePrimary: "#4A5842",
   },
   {
@@ -64,8 +62,6 @@ export const CHARACTER_ARCHETYPES = [
     name: "Aria Sato",
     gender: "Female",
     role: "Field Sentinel",
-    modelUrl: "/assets/models/Michelle.glb",
-    scale: 1.0,
     basePrimary: "#2B3542",
   },
 ];

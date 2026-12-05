@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { ArenaMatchContainer } from "./components/game3d/ArenaMatchContainer.jsx";
+import { ArenaMatchContainer } from "./components/game2d/ArenaMatchContainer.jsx";
 import { LobbyScreen } from "./components/lobby/LobbyScreen.jsx";
 import { Toaster } from "./components/ui/sonner.jsx";
 import { GameProvider, useGame } from "./context/GameContext.jsx";

@@ -68,6 +68,17 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
     expect(punchHit?.enemy.id).toBe("e-front");
     expect(punchHit?.damage).toBe(MELEE_MOVES.punch.damage);
     expect(punchHit?.nextZ).toBeLessThan(-2.0);
+    expect(MELEE_MOVES.punch.damage + MELEE_MOVES.kick.damage).toBe(100);
+
+    // Point-blank strike still connects reliably even slightly beside player
+    const grappleHit = evaluateMeleeStrike({
+      playerPos: { x: 0, y: 0, z: 0 },
+      forwardX: 0,
+      forwardZ: -1,
+      enemies: [{ id: "e-side", x: -1.1, z: 0.1, alive: true }],
+      moveKind: "punch",
+    });
+    expect(grappleHit?.enemy.id).toBe("e-side");
 
     const kickHit = evaluateMeleeStrike({
       playerPos: { x: 0, y: 0, z: 0 },

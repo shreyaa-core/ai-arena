@@ -29,6 +29,7 @@ export function GameHud3D({
   onTogglePause,
   onToggleInventory,
   onTriggerNearestTask,
+  onMeleeAction,
   onExitMatch,
   showInventory,
 }) {
@@ -122,11 +123,24 @@ export function GameHud3D({
         </div>
       </div>
 
-      {/* Center Reticle + Interaction Prompt */}
+      {/* Center Reticle + Melee Status + Interaction Prompt */}
       <div className="pointer-events-none flex flex-col items-center justify-center">
         <div className="relative flex h-8 w-8 items-center justify-center">
           <Crosshair className={`h-5 w-5 ${hitmarkerVisible ? "text-[#F59E0B]" : "text-white/75"}`} />
         </div>
+        {hud.meleeAction && (
+          <div
+            data-testid="melee-feedback"
+            className={`mt-2 border px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest ${
+              hud.meleeAction.hit
+                ? "border-[#F97316] bg-[#1C120B]/95 text-[#FDBA74]"
+                : "border-[#38BDF8]/70 bg-[#10161F]/90 text-[#93C5FD]"
+            }`}
+          >
+            {hud.meleeAction.label}
+            {hud.meleeAction.hit ? ` -${hud.meleeAction.damage} HP${hud.meleeAction.ko ? " · KO!" : ""}` : " STRIKE"}
+          </div>
+        )}
         {hud.nearestTask && !paused && (
           <button
             type="button"
@@ -166,7 +180,23 @@ export function GameHud3D({
           <div className="font-mono text-2xl font-bold text-white">
             {hud.reloading ? "RELOADING" : `${hud.mag} / ${hud.reserve}`}
           </div>
-          <div className="font-mono text-[10px] text-[#8F9AA8]">LMB Shoot · RMB Aim · P Punch · K Kick · R Reload · E Unlock</div>
+          <div className="pointer-events-auto mt-1.5 flex justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => onMeleeAction?.("punch")}
+              className="border border-[#F97316]/60 bg-[#181D24] px-2 py-0.5 font-mono text-[10px] uppercase text-[#FDBA74] hover:bg-[#2A221B]"
+            >
+              [P] Punch
+            </button>
+            <button
+              type="button"
+              onClick={() => onMeleeAction?.("kick")}
+              className="border border-[#38BDF8]/60 bg-[#181D24] px-2 py-0.5 font-mono text-[10px] uppercase text-[#7DD3FC] hover:bg-[#192836]"
+            >
+              [K] Kick
+            </button>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB Shoot · RMB Aim · P Punch · K Kick · R Reload · E Unlock</div>
         </div>
       </div>
 

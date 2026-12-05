@@ -286,6 +286,7 @@ export function ArenaMatchContainer() {
           onTogglePause={() => setPaused((p) => !p)}
           onToggleInventory={() => setShowInventory((v) => !v)}
           onTriggerNearestTask={() => handleRequestTaskChallenge(hud.nearestTask)}
+          onMeleeAction={(kind) => combatActionsRef.current?.[kind]?.()}
           onExitMatch={() => {
             setMultiplayerRoom(null);
             setScreen("lobby");

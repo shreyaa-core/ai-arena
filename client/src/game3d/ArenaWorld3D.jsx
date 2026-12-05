@@ -82,6 +82,26 @@ function WeatherParticles({ enabled }) {
   );
 }
 
+function TracerBeam({ start, end, color, thick = 0.025 }) {
+  const { mid, len, quat } = useMemo(() => {
+    const s = new THREE.Vector3(...start);
+    const e = new THREE.Vector3(...end);
+    const dir = new THREE.Vector3().subVectors(e, s);
+    const length = Math.max(0.08, dir.length());
+    dir.normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    const m = new THREE.Vector3().addVectors(s, e).multiplyScalar(0.5);
+    return { mid: m.toArray(), len: length, quat: q };
+  }, [start, end]);
+
+  return (
+    <mesh position={mid} quaternion={quat}>
+      <boxGeometry args={[thick, len, thick]} />
+      <meshBasicMaterial color={color} transparent opacity={0.85} />
+    </mesh>
+  );
+}
+
 function ArenaSimulation({
   mode,
   loadout,
@@ -107,6 +127,7 @@ function ArenaSimulation({
   const aimingRef = useRef(false);
   const shootingRef = useRef(false);
   const animStateRef = useRef("idle");
+  const triggerMeleeRef = useRef(null);
   const [playerAnim, setPlayerAnim] = useState("idle");
 
   const weapon = weaponById(loadout.primaryWeaponId);
@@ -127,6 +148,7 @@ function ArenaSimulation({
     lastMeleeAt: 0,
     meleeLungeX: 0,
     meleeLungeZ: 0,
+    lastMeleeEvent: null,
     kills: 0,
     zoneRadius: 78,
     nextZoneTick: 0,
@@ -164,6 +186,8 @@ function ArenaSimulation({
         gs.mag = weapon.magSize;
         gs.reserve = weapon.reserveMax;
       },
+      punch: () => triggerMeleeRef.current?.("punch"),
+      kick: () => triggerMeleeRef.current?.("kick"),
     };
   }, [combatActionsRef, weapon]);
 
@@ -197,8 +221,14 @@ function ArenaSimulation({
       if (!paused && !e.repeat) {
         const punchKey = settings.keybindings?.punch || MELEE_MOVES.punch.keyCode;
         const kickKey = settings.keybindings?.kick || MELEE_MOVES.kick.keyCode;
-        if (e.code === punchKey) triggerMelee("punch");
-        else if (e.code === kickKey) triggerMelee("kick");
+        const keyLower = (e.key || "").toLowerCase();
+        if (e.code === punchKey || (punchKey === "KeyP" && keyLower === "p")) {
+          e.preventDefault();
+          triggerMelee("punch");
+        } else if (e.code === kickKey || (kickKey === "KeyK" && keyLower === "k")) {
+          e.preventDefault();
+          triggerMelee("kick");
+        }
       }
     };
 
@@ -229,7 +259,7 @@ function ArenaSimulation({
     const onCanvasClick = () => {
       if (!paused && canvasEl.requestPointerLock) {
         try {
-          canvasEl.requestPointerLock();
+          Promise.resolve(canvasEl.requestPointerLock()).catch(() => {});
         } catch {
           // Ignore pointer lock rejection in automated browsers
         }
@@ -301,26 +331,47 @@ function ArenaSimulation({
       en.hitFlashUntil = now + 260;
       en.staggerUntil = now + hit.staggerSec * 1000;
       en.animState = en.hp <= 0 ? "defeat" : "hit";
+      const isKo = en.hp <= 0;
       playHitmarker();
       onHitEnemy?.();
-      if (en.hp <= 0) {
+      if (isKo) {
         en.alive = false;
         gs.kills += 1;
         gs.reserve += 12;
       }
+      gs.lastMeleeEvent = {
+        id: now,
+        moveKind,
+        label: cfg.label.toUpperCase(),
+        hit: true,
+        damage: hit.damage,
+        ko: isKo,
+        at: now,
+      };
       setEnemyRenderList([...enemiesRef.current]);
       setTracers((prev) => [
         ...prev.slice(-10),
-        { id: `melee-${now}`, start: strikeStart, end: [en.x, en.y + strikeHeight, en.z], color: hit.tracerColor, born: now },
+        { id: `melee-${now}`, start: strikeStart, end: [en.x, en.y + strikeHeight, en.z], color: hit.tracerColor, thick: 0.11, born: now + 150 },
       ]);
     } else {
-      const whiffEnd = [p.x + fwdX * (cfg.range * 0.72), p.y + strikeHeight, p.z + fwdZ * (cfg.range * 0.72)];
+      gs.lastMeleeEvent = {
+        id: now,
+        moveKind,
+        label: cfg.label.toUpperCase(),
+        hit: false,
+        damage: 0,
+        ko: false,
+        at: now,
+      };
+      const whiffEnd = [p.x + fwdX * (cfg.range * 0.78), p.y + strikeHeight, p.z + fwdZ * (cfg.range * 0.78)];
       setTracers((prev) => [
         ...prev.slice(-10),
-        { id: `melee-${now}`, start: strikeStart, end: whiffEnd, color: cfg.tracerColor, born: now },
+        { id: `melee-${now}`, start: strikeStart, end: whiffEnd, color: cfg.tracerColor, thick: 0.08, born: now + 120 },
       ]);
     }
+    gs.hudTimer = 0;
   }
+  triggerMeleeRef.current = triggerMelee;
 
   function findNearestTask(pos) {
     let best = null;
@@ -495,7 +546,7 @@ function ArenaSimulation({
 
     // Expire tracers cleanly
     if (tracers.length > 0) {
-      setTracers((prev) => prev.filter((tr) => now - tr.born < 90));
+      setTracers((prev) => prev.filter((tr) => now - tr.born < 110));
     }
 
     // 3. Battle Royale Zone Shrink
@@ -611,6 +662,7 @@ function ArenaSimulation({
         enemies: enemiesRef.current.map((e) => ({ id: e.id, x: e.x, z: e.z, alive: e.alive })),
         zoneRadius: Math.round(gs.zoneRadius),
         measuredFps: gs.measuredFps,
+        meleeAction: gs.lastMeleeEvent && now - gs.lastMeleeEvent.at < 850 ? gs.lastMeleeEvent : null,
       });
     }
   });
@@ -686,15 +738,9 @@ function ArenaSimulation({
         </group>
       ))}
 
-      {/* Ballistic Tracer Streaks */}
+      {/* Ballistic Tracer Streaks & Melee Strike Arcs */}
       {tracers.map((t) => (
-        <line key={t.id}>
-          <bufferGeometry
-            attach="geometry"
-            setFromPoints={[new THREE.Vector3(...t.start), new THREE.Vector3(...t.end)]}
-          />
-          <lineBasicMaterial attach="material" color={t.color} />
-        </line>
+        <TracerBeam key={t.id} start={t.start} end={t.end} color={t.color} thick={t.thick || 0.025} />
       ))}
 
       {/* Battle Royale Safe Zone Ring */}

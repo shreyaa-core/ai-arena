@@ -31,6 +31,8 @@ export function CharacterModel({
   const actionsRef = useRef({});
   const currentClipRef = useRef("");
   const weaponMeshRef = useRef(null);
+  const packMeshRef = useRef(null);
+  const helmetMeshRef = useRef(null);
 
   const modelUrl =
     archetype === "female-sentinel"
@@ -198,6 +200,22 @@ export function CharacterModel({
       weaponMeshRef.current.position.copy(wPos);
       weaponMeshRef.current.quaternion.copy(wQuat);
     }
+
+    // Snap tactical vest & combat backpack smoothly to chest spine bone
+    if (packMeshRef.current && spineBone && groupRef.current) {
+      const sPos = new THREE.Vector3();
+      spineBone.getWorldPosition(sPos);
+      groupRef.current.worldToLocal(sPos);
+      packMeshRef.current.position.copy(sPos);
+    }
+
+    // Snap ballistic helmet cleanly to head bone
+    if (helmetMeshRef.current && headBone && groupRef.current) {
+      const hPos = new THREE.Vector3();
+      headBone.getWorldPosition(hPos);
+      groupRef.current.worldToLocal(hPos);
+      helmetMeshRef.current.position.copy(hPos);
+    }
   });
 
   // Soldier.glb naturally faces -Z; Michelle/Xbot face +Z -> align all to +Z forward cleanly
@@ -208,6 +226,36 @@ export function CharacterModel({
       <group rotation={[0, modelFacingY, 0]}>
         <primitive object={clonedScene} />
       </group>
+
+      {/* Bone-attached Tactical Combat Backpack & Plate Carrier Vest (Reference Panels 1 & 3) */}
+      <group ref={packMeshRef}>
+        <mesh position={[0, 0.08, -0.18]} castShadow>
+          <boxGeometry args={[0.29, 0.36, 0.16]} />
+          <meshStandardMaterial color={isHostile ? "#3F2626" : "#4A5240"} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.04, -0.27]} castShadow>
+          <boxGeometry args={[0.21, 0.2, 0.06]} />
+          <meshStandardMaterial color="#2D332B" roughness={0.8} />
+        </mesh>
+        <mesh position={[0.1, 0.36, -0.2]} castShadow>
+          <cylinderGeometry args={[0.008, 0.008, 0.26, 6]} />
+          <meshStandardMaterial color="#1A1E24" />
+        </mesh>
+        <mesh position={[0, 0.06, 0.12]} castShadow>
+          <boxGeometry args={[0.27, 0.25, 0.06]} />
+          <meshStandardMaterial color={isHostile ? "#452323" : outfitHex} roughness={0.8} />
+        </mesh>
+      </group>
+
+      {/* Ballistic Tactical Helmet Dome */}
+      {!isHostile && archetype === "female-sentinel" && (
+        <group ref={helmetMeshRef}>
+          <mesh position={[0, 0.11, -0.01]} castShadow>
+            <sphereGeometry args={[0.118, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+            <meshStandardMaterial color="#2B323B" roughness={0.65} metalness={0.25} />
+          </mesh>
+        </group>
+      )}
 
       {/* Bone-attached 3D Tactical Firearm */}
       <group ref={weaponMeshRef}>

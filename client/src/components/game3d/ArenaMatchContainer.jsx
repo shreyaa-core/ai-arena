@@ -215,6 +215,9 @@ export function ArenaMatchContainer() {
       if (taskObj.taskType === "access_intel") {
         applyRewardDelta({ credits: 80 });
       }
+      if (taskObj.taskType === "unlock_vehicle") {
+        applyRewardDelta({ credits: 60 });
+      }
       if (taskObj.taskType === "unlock_extraction") {
         setActiveChallenge(null);
         setPendingTask(null);

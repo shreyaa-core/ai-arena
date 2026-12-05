@@ -115,136 +115,160 @@ export function ChallengeTerminalModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="AI Efficiency Challenge Terminal">
-      <form onSubmit={handleSubmit} className="tactical-panel w-full max-w-2xl border-[#D99B26]/65 p-5 shadow-2xl">
-        {/* Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C3542] pb-3">
-          <div className="flex items-center gap-2.5">
-            <Terminal className="h-5 w-5 text-[#D99B26]" />
-            <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#D99B26]">
-                {TASK_DISPLAY_NAMES[challenge.taskType] || challenge.taskType} · {challenge.difficulty}
-              </div>
-              <h2 className="font-display text-lg font-bold text-white">{challenge.title}</h2>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 font-mono text-xs">
-            <span className="border border-[#2C3542] bg-[#10141A] px-2.5 py-1 text-[#CBD5E1]">
-              Reward: +{challenge.rewardXp} XP / +{challenge.rewardCredits} Cr
-            </span>
-            <span className={`flex items-center gap-1 px-2.5 py-1 ${secondsLeft <= 12 ? "bg-[#7F1D1D] text-white" : "bg-[#1B222C] text-[#D99B26]"}`}>
-              <Clock className="h-3.5 w-3.5" /> {secondsLeft}s
-            </span>
-          </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="AI Efficiency Challenge Terminal">
+      {/* Hardware-Bezeled CRT Field Monitor Frame (Reference Panel 4) */}
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-2xl border-8 border-[#59626C] bg-[#2D333B] p-2.5 shadow-2xl"
+      >
+        {/* Monitor Top Plate */}
+        <div className="mb-1.5 flex items-center justify-between bg-[#1C2127] px-3 py-1 font-mono text-[11px]">
+          <span className="bg-[#9E2424] px-2.5 py-0.5 font-bold uppercase tracking-widest text-white">
+            RESTRICTED AREA
+          </span>
+          <span className="text-[#9AA5B4]">
+            UNIT TERMINAL // {challenge.difficulty.toUpperCase()}
+          </span>
         </div>
 
-        {/* Question & Context */}
-        <div className="mt-4 space-y-2 border border-[#252E39] bg-[#10141A] p-4">
-          {challenge.context && (
-            <p className="font-mono text-xs text-[#8F9AA8]">{challenge.context}</p>
-          )}
-          <p className="text-sm font-medium leading-relaxed text-[#F1F5F9]">{challenge.question}</p>
-        </div>
-
-        {/* Answer Input Area */}
-        <div className="mt-4">
-          {isTextFormat ? (
-            <Textarea
-              rows={4}
-              value={textAnswer}
-              onChange={(e) => setTextAnswer(e.target.value)}
-              placeholder="Write your concise tactical prompt or evaluation..."
-              className="border-[#323C4B] bg-[#0D1014] text-sm text-white"
-            />
-          ) : isWorkflowFormat ? (
-            <div className="space-y-2">
-              {workflowOrder.map((optIndexStr, posIdx) => (
-                <div key={optIndexStr} className="flex items-center justify-between border border-[#2C3542] bg-[#161C24] px-3 py-2 text-xs text-white">
-                  <span>{challenge.options[Number(optIndexStr)]}</span>
-                  <div className="flex gap-1">
-                    <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => moveStep(posIdx, -1)} aria-label="Move Step Up">
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => moveStep(posIdx, 1)} aria-label="Move Step Down">
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
+        {/* Recessed Phosphor Teal Screen Surface */}
+        <div
+          className="border-2 border-[#166D6B] bg-[#061D22] p-5 text-[#A7F3D0]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(22, 145, 140, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(22, 145, 140, 0.08) 1px, transparent 1px)",
+            backgroundSize: "18px 18px",
+          }}
+        >
+          {/* Terminal Screen Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#145858] pb-3">
+            <div className="flex items-center gap-2.5">
+              <Terminal className="h-5 w-5 text-[#2DD4BF]" />
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-wider text-[#EAB308]">
+                  {TASK_DISPLAY_NAMES[challenge.taskType] || challenge.taskType}
                 </div>
-              ))}
+                <h2 className="font-display text-lg font-bold text-[#CCFBF1]">{challenge.title}</h2>
+              </div>
             </div>
-          ) : (
-            <div className="grid gap-2">
-              {(challenge.options || []).map((opt, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  disabled={Boolean(feedback?.passed)}
-                  onClick={() => { playClick(); setSelectedIdx(idx); }}
-                  className={`flex items-start gap-3 border px-3.5 py-2.5 text-left text-xs transition-colors sm:text-sm ${
-                    selectedIdx === idx
-                      ? "border-[#D99B26] bg-[#3F4A3C] text-white"
-                      : "border-[#2B3440] bg-[#141A21] text-[#CBD5E1] hover:border-[#586754]"
-                  }`}
-                >
-                  <span className="mt-0.5 font-mono text-xs font-bold text-[#D99B26]">
-                    {String.fromCharCode(65 + idx)}.
-                  </span>
-                  <span>{opt}</span>
-                </button>
-              ))}
+
+            <div className="flex items-center gap-2 font-mono text-xs">
+              <span className="border border-[#155E63] bg-[#041418] px-2.5 py-1 text-[#5EEAD4]">
+                +{challenge.rewardXp} XP / +{challenge.rewardCredits} Cr
+              </span>
+              <span className={`flex items-center gap-1 border px-2.5 py-1 ${secondsLeft <= 12 ? "border-[#EF4444] bg-[#7F1D1D] text-white" : "border-[#EAB308] bg-[#041418] text-[#EAB308]"}`}>
+                <Clock className="h-3.5 w-3.5" /> {secondsLeft}s
+              </span>
+            </div>
+          </div>
+
+          {/* Question & Telemetry Context */}
+          <div className="mt-4 space-y-2 border border-[#145858] bg-[#041418]/90 p-4">
+            {challenge.context && (
+              <p className="font-mono text-xs text-[#5EEAD4]/80">&gt; {challenge.context}</p>
+            )}
+            <p className="text-sm font-medium leading-relaxed text-[#ECFEFF]">{challenge.question}</p>
+          </div>
+
+          {/* Interactive Selection Area with Reference Yellow Highlight Frame */}
+          <div className="mt-4">
+            {isTextFormat ? (
+              <Textarea
+                rows={4}
+                value={textAnswer}
+                onChange={(e) => setTextAnswer(e.target.value)}
+                placeholder="Write your concise tactical prompt or evaluation..."
+                className="border-2 border-[#166D6B] bg-[#031013] font-mono text-sm text-[#CCFBF1] focus:border-[#EAB308]"
+              />
+            ) : isWorkflowFormat ? (
+              <div className="space-y-2">
+                {workflowOrder.map((optIndexStr, posIdx) => (
+                  <div key={optIndexStr} className="flex items-center justify-between border border-[#166D6B] bg-[#041418] px-3 py-2 text-xs text-[#CCFBF1]">
+                    <span>{challenge.options[Number(optIndexStr)]}</span>
+                    <div className="flex gap-1">
+                      <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => moveStep(posIdx, -1)} aria-label="Move Step Up">
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => moveStep(posIdx, 1)} aria-label="Move Step Down">
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-2">
+                {(challenge.options || []).map((opt, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={Boolean(feedback?.passed)}
+                    onClick={() => { playClick(); setSelectedIdx(idx); }}
+                    className={`flex items-start gap-3 border-2 px-3.5 py-2.5 text-left font-mono text-xs transition-colors sm:text-sm ${
+                      selectedIdx === idx
+                        ? "border-[#EAB308] bg-[#EAB308]/15 text-[#FEF08A]"
+                        : "border-[#145858] bg-[#041418]/90 text-[#99F6E4] hover:border-[#2DD4BF]"
+                    }`}
+                  >
+                    <span className="mt-0.5 font-bold text-[#EAB308]">
+                      {String.fromCharCode(65 + idx)}.
+                    </span>
+                    <span>{opt}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Hint */}
+          {showHint && challenge.hint && (
+            <div className="mt-3 border border-[#EAB308]/50 bg-[#041418] px-3 py-2 font-mono text-xs text-[#FDE047]">
+              HINT &gt; {challenge.hint}
             </div>
           )}
-        </div>
 
-        {/* Hint */}
-        {showHint && challenge.hint && (
-          <div className="mt-3 border border-[#3F4A3C] bg-[#171E17] px-3 py-2 text-xs text-[#D8E2D6]">
-            Hint: {challenge.hint}
-          </div>
-        )}
-
-        {/* Evaluation Feedback */}
-        {feedback && (
-          <div className={`mt-3 flex items-start gap-2.5 border p-3 text-xs ${
-            feedback.passed
-              ? "border-[#3F6A4A] bg-[#132619] text-[#D1FAE5]"
-              : "border-[#8C3333] bg-[#281313] text-[#FECACA]"
-          }`}>
-            {feedback.passed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4ADE80]" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />}
-            <div>
-              <div className="font-bold uppercase tracking-wide">
-                {feedback.passed
-                  ? `Task Authorized · AEI Score ${feedback.aei?.overallAei ?? 0}/100`
-                  : "Authorization Denied — Review Efficiency Principle"}
+          {/* Evaluation Feedback */}
+          {feedback && (
+            <div className={`mt-3 flex items-start gap-2.5 border-2 p-3 font-mono text-xs ${
+              feedback.passed
+                ? "border-[#22C55E] bg-[#052E16]/80 text-[#BBF7D0]"
+                : "border-[#EF4444] bg-[#450A0A]/80 text-[#FECACA]"
+            }`}>
+              {feedback.passed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4ADE80]" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />}
+              <div>
+                <div className="font-bold uppercase tracking-wide">
+                  {feedback.passed
+                    ? `ACCESS GRANTED · AEI ${feedback.aei?.overallAei ?? 0}/100`
+                    : "ACCESS DENIED — REVIEW EFFICIENCY PRINCIPLE"}
+                </div>
+                <p className="mt-1 opacity-90">{feedback.feedback || feedback.explanation}</p>
               </div>
-              <p className="mt-1 opacity-90">{feedback.feedback || feedback.explanation}</p>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Footer Controls */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2C3542] pt-3">
-          <div className="flex gap-2">
-            {challenge.hint && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => setShowHint(true)} disabled={showHint}>
-                <HelpCircle className="h-3.5 w-3.5" /> Hint
+          {/* Monitor Footer Key Strip */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#145858] pt-3">
+            <div className="flex gap-2">
+              {challenge.hint && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setShowHint(true)} disabled={showHint}>
+                  <HelpCircle className="h-3.5 w-3.5" /> Hint
+                </Button>
+              )}
+              <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+                [Esc] Cancel
               </Button>
-            )}
-            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
+            </div>
 
-          <div className="flex gap-2">
-            {feedback && !feedback.passed && !feedback.canRetry && (
-              <Button type="button" size="sm" variant="outline" onClick={onRerequest}>
-                Request Alternate Challenge
+            <div className="flex gap-2">
+              {feedback && !feedback.passed && !feedback.canRetry && (
+                <Button type="button" size="sm" variant="outline" onClick={onRerequest}>
+                  Request Alternate Challenge
+                </Button>
+              )}
+              <Button type="submit" variant="hero" disabled={submitting || Boolean(feedback?.passed)}>
+                {submitting ? "Verifying..." : "Submit Clearance"}
               </Button>
-            )}
-            <Button type="submit" variant="hero" disabled={submitting || Boolean(feedback?.passed)}>
-              {submitting ? "Evaluating..." : "Submit Clearance"}
-            </Button>
+            </div>
           </div>
         </div>
       </form>

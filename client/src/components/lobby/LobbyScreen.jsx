@@ -1,6 +1,6 @@
 import React from "react";
 import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target } from "lucide-react";
-import { GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
+import { CHARACTER_ARCHETYPES, GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
 import { useGame } from "../../context/GameContext.jsx";
 import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
 import { playClick } from "../../utils/audio3d.js";
@@ -34,6 +34,7 @@ export function LobbyScreen() {
   const {
     profile,
     loadout,
+    updateLoadout,
     settings,
     selectedMode,
     setSelectedMode,
@@ -113,8 +114,8 @@ export function LobbyScreen() {
           </div>
         </header>
 
-        {/* Lower Left Loadout Readout & Lower Right Mode Selector + Play */}
-        <div className="mt-auto flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-end">
+        {/* Lower Left Loadout Readout, Center Operator Strip & Lower Right Mode Selector + Play */}
+        <div className="mt-auto flex flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-end">
           {/* Compact Equipped Operator Readout */}
           <div className="pointer-events-auto w-full max-w-xs border border-[#2B3440] bg-[#12171D]/90 p-3.5 text-xs">
             <div className="mb-2 flex items-center justify-between border-b border-[#252E39] pb-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8F9AA8]">
@@ -135,6 +136,31 @@ export function LobbyScreen() {
                 <span className="font-mono text-[#D99B26]">{profile.aeiScore}/100 ({profile.aeiBand})</span>
               </div>
             </div>
+          </div>
+
+          {/* Squad Roster Selector Strip (Reference Panel 1 Style) */}
+          <div className="pointer-events-auto hidden items-center gap-1.5 border border-[#2B3440] bg-[#10141A]/90 p-1.5 md:flex" role="group" aria-label="Quick Operator Roster">
+            {CHARACTER_ARCHETYPES.map((op) => {
+              const selected = loadout.characterArchetype === op.id;
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    updateLoadout({ characterArchetype: op.id });
+                  }}
+                  className={`border px-3 py-1.5 text-left text-xs transition-colors ${
+                    selected
+                      ? "border-[#D99B26] bg-[#3F4A3C] text-white"
+                      : "border-[#252D38] bg-[#161C24] text-[#94A3B8] hover:text-white"
+                  }`}
+                >
+                  <div className="font-bold uppercase tracking-wide">{op.name}</div>
+                  <div className="font-mono text-[10px] text-[#D99B26]">{op.gender} · {op.role}</div>
+                </button>
+              );
+            })}
           </div>
 
           {/* Right Tactical Launch Panel */}

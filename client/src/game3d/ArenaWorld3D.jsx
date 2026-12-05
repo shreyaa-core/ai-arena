@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Sky } from "@react-three/drei";
 import { CapsuleCollider, Physics, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import { armorById, outfitById, weaponById } from "../data/armory.js";
@@ -276,19 +277,20 @@ function ArenaSimulation({
     if (!rigidRef.current) return;
     const pos = rigidRef.current.translation();
 
-    // Update camera smoothly even when paused (without moving player/enemies)
-    const camDist = aimingRef.current ? 2.4 : 4.6;
-    const camHeight = aimingRef.current ? 1.65 : 2.15;
+    // Close over-the-right-shoulder third-person camera framing (Reference Panel 3 style)
+    const camDist = aimingRef.current ? 1.85 : 3.25;
+    const camHeight = aimingRef.current ? 1.54 : 1.78;
+    const shoulderOffset = aimingRef.current ? 0.68 : 0.6;
     const targetCamPos = new THREE.Vector3(
-      pos.x + Math.sin(yawRef.current) * camDist + Math.cos(yawRef.current) * (aimingRef.current ? 0.55 : 0.35),
-      pos.y + camHeight + Math.sin(pitchRef.current) * 2.2,
-      pos.z + Math.cos(yawRef.current) * camDist - Math.sin(yawRef.current) * (aimingRef.current ? 0.55 : 0.35),
+      pos.x + Math.sin(yawRef.current) * camDist + Math.cos(yawRef.current) * shoulderOffset,
+      pos.y + camHeight + Math.sin(pitchRef.current) * 1.9,
+      pos.z + Math.cos(yawRef.current) * camDist - Math.sin(yawRef.current) * shoulderOffset,
     );
-    camera.position.lerp(targetCamPos, 0.25);
+    camera.position.lerp(targetCamPos, 0.28);
     const lookTarget = new THREE.Vector3(
-      pos.x - Math.sin(yawRef.current) * 14,
-      pos.y + 1.4 - pitchRef.current * 8,
-      pos.z - Math.cos(yawRef.current) * 14,
+      pos.x - Math.sin(yawRef.current) * 16 + Math.cos(yawRef.current) * 0.22,
+      pos.y + 1.48 - pitchRef.current * 8,
+      pos.z - Math.cos(yawRef.current) * 16 - Math.sin(yawRef.current) * 0.22,
     );
     camera.lookAt(lookTarget);
 
@@ -534,21 +536,22 @@ function ArenaSimulation({
 
   return (
     <>
-      <color attach="background" args={["#1A2129"]} />
-      <fog attach="fog" args={["#1A2129", 36, 130]} />
+      <color attach="background" args={["#89AEC9"]} />
+      <fog attach="fog" args={["#9DB8CC", 48, 160]} />
+      <Sky sunPosition={[65, 48, 35]} turbidity={5} rayleigh={1.15} />
 
-      <ambientLight intensity={0.45} color="#CBD5E1" />
-      <hemisphereLight args={["#94A3B8", "#2B3328", 0.55]} />
+      <ambientLight intensity={0.62} color="#E2E8F0" />
+      <hemisphereLight args={["#BAE6FD", "#414D39", 0.72]} />
       <directionalLight
-        position={[45, 65, 35]}
-        intensity={1.7}
+        position={[55, 72, 40]}
+        intensity={2.15}
         castShadow={settings.graphicsPreset !== "low"}
         shadow-mapSize={settings.graphicsPreset === "ultra" ? [2048, 2048] : [1024, 1024]}
-        shadow-camera-left={-75}
-        shadow-camera-right={75}
-        shadow-camera-top={75}
-        shadow-camera-bottom={-75}
-        color="#FFF7E6"
+        shadow-camera-left={-80}
+        shadow-camera-right={80}
+        shadow-camera-top={80}
+        shadow-camera-bottom={-80}
+        color="#FFFDF5"
       />
 
       <WeatherParticles enabled={settings.graphicsPreset === "high" || settings.graphicsPreset === "ultra"} />

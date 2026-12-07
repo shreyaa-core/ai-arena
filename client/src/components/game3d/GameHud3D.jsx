@@ -335,7 +335,7 @@ export function GameHud3D({
             onClick={onTriggerNearestTask}
             className="pointer-events-auto mt-10 border border-[#D99B26] bg-[#10141A]/95 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-white hover:bg-[#1B222C]"
           >
-            [E] {hud.nearestTask.label} — AI Clearance ({hud.nearestTask.rewardHint})
+            [E] {hud.nearestTask.label} ({hud.nearestTask.rewardHint})
           </button>
         )}
       </div>

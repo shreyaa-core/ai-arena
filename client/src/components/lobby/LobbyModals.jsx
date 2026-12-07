@@ -68,7 +68,7 @@ export function ControlsGuidePanel() {
     {
       title: "Loot, Treasure & Map",
       rows: [
-        { keys: "E", desc: "Replace Gun Loot / Claim Golden Treasure / AI Terminal" },
+        { keys: "E", desc: "Replace Gun Loot / Claim Golden Kalash / Unlock Crate" },
         { keys: "Walk Over Crates", desc: "Auto-Collect Ammo & Mag Refills and Medkits" },
         { keys: "M", desc: "Open / Close Full Sector Tactical Map" },
         { keys: "[ / ] or - / +", desc: "Zoom Map Out / In (1.0x to 4.0x)" },
@@ -337,7 +337,7 @@ export function SettingsPanel({
           <span>Sprint / Run: Shift / Z</span>
           <span>Crouch: C</span>
           <span>Jump: Space</span>
-          <span>Interact / AI Gate: E</span>
+          <span>Interact / Supply Gate: E</span>
           <span>Reload: R</span>
           <span>Shoot: LMB / F</span>
           <span>Scope / Aim: RMB / V</span>
@@ -601,7 +601,7 @@ export function LobbyModals() {
 
   if (activeMenu === "leaderboard") {
     return (
-      <ModalFrame title="Global Leaderboard" subtitle="Top Ranked Operators by AEI & Experience" onClose={close}>
+      <ModalFrame title="Bharat Leaderboard" subtitle="Top Ranked Sector Operators by Experience" onClose={close}>
         {leaderEntries.length === 0 ? (
           <p className="text-sm text-[#94A3B8]">No ranked records submitted yet. Complete a deployment to post a score.</p>
         ) : (
@@ -611,7 +611,6 @@ export function LobbyModals() {
                 <th className="py-2">#</th>
                 <th>Operator</th>
                 <th>Rank</th>
-                <th>AEI</th>
                 <th>XP</th>
               </tr>
             </thead>
@@ -621,7 +620,6 @@ export function LobbyModals() {
                   <td className="py-2 text-[#D99B26]">{idx + 1}</td>
                   <td>{row.alias}</td>
                   <td>{row.rank_title}</td>
-                  <td>{row.aei_score || row.average_efficiency || 0}</td>
                   <td>{row.total_xp || 0}</td>
                 </tr>
               ))}

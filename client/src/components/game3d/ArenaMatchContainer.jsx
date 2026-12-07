@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Award, CheckCircle2, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
 import { useGame } from "../../context/GameContext.jsx";
 import { ArenaWorld3D } from "../../game3d/ArenaWorld3D.jsx";
-import { api } from "../../services/apiClient.js";
 import { getSocket } from "../../services/socketService.js";
 import { playMatchOutcome, playRewardSound, startAmbientMusic, stopAmbientMusic } from "../../utils/audio3d.js";
 import { Button } from "../ui/button.jsx";
-import { ChallengeTerminalModal } from "./ChallengeTerminalModal.jsx";
 import { GameHud3D } from "./GameHud3D.jsx";
 
 class MatchViewportGuard extends React.Component {
@@ -70,13 +67,10 @@ export function ArenaMatchContainer() {
   const [showControlsGuide, setShowControlsGuide] = useState(false);
   const [showFullMap, setShowFullMap] = useState(false);
   const [mapZoom, setMapZoom] = useState(1);
-  const [activeChallenge, setActiveChallenge] = useState(null);
-  const [pendingTask, setPendingTask] = useState(null);
   const [unlockedTaskIds, setUnlockedTaskIds] = useState([]);
   const [damageMultiplier, setDamageMultiplier] = useState(1);
   const [hitmarkerVisible, setHitmarkerVisible] = useState(false);
   const [challengeToast, setChallengeToast] = useState("");
-  const [aeiHistory, setAeiHistory] = useState([]);
   const [matchResult, setMatchResult] = useState(null);
   const [matchRunKey, setMatchRunKey] = useState(0);
   const [remotePlayers, setRemotePlayers] = useState([]);
@@ -89,17 +83,17 @@ export function ArenaMatchContainer() {
 
   useEffect(() => {
     const id = setInterval(() => {
-      if (!paused && !activeChallenge && !matchResult) {
+      if (!paused && !matchResult) {
         setElapsedSec((s) => s + 1);
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [paused, activeChallenge, matchResult]);
+  }, [paused, matchResult]);
 
   // Escape, Tab, Controls Guide (H/F1), Map (M), & Map Zoom ([ / ]) key listeners
   useEffect(() => {
     const onKey = (e) => {
-      if (e.code === "Escape" && !activeChallenge && !matchResult) {
+      if (e.code === "Escape" && !matchResult) {
         if (showControlsGuide) {
           setShowControlsGuide(false);
           return;
@@ -110,13 +104,12 @@ export function ArenaMatchContainer() {
         }
         setPaused((p) => !p);
       }
-      if (e.code === (settings.keybindings?.inventory || "Tab") && !activeChallenge && !matchResult) {
+      if (e.code === (settings.keybindings?.inventory || "Tab") && !matchResult) {
         e.preventDefault();
         setShowInventory((v) => !v);
       }
       if (
         (e.code === "KeyH" || e.code === "F1" || (e.key || "").toLowerCase() === "h") &&
-        !activeChallenge &&
         !matchResult &&
         !paused
       ) {
@@ -125,7 +118,6 @@ export function ArenaMatchContainer() {
       }
       if (
         (e.code === (settings.keybindings?.map || "KeyM") || (e.key || "").toLowerCase() === "m") &&
-        !activeChallenge &&
         !matchResult &&
         !paused
       ) {
@@ -141,7 +133,7 @@ export function ArenaMatchContainer() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeChallenge, matchResult, paused, showFullMap, showControlsGuide, settings.keybindings]);
+  }, [matchResult, paused, showFullMap, showControlsGuide, settings.keybindings]);
 
   // Socket multiplayer state sync
   useEffect(() => {
@@ -170,35 +162,11 @@ export function ArenaMatchContainer() {
     };
   }, [multiplayerRoom?.code]);
 
-  const handleRequestTaskChallenge = useCallback(
-    async (taskObj) => {
-      if (!taskObj || activeChallenge || matchResult) return;
-      try {
-        const res = await api.requestChallenge({
-          taskType: taskObj.taskType,
-          taskTargetId: taskObj.id,
-          mode: selectedMode,
-          combatContext: `${taskObj.label} · HP ${hud.hp} · Kills ${hud.kills}`,
-        });
-        setPendingTask(taskObj);
-        setActiveChallenge(res.challenge);
-      } catch (err) {
-        toast.error(err?.message || "Unable to open AI Clearance Terminal.");
-      }
-    },
-    [activeChallenge, matchResult, selectedMode, hud.hp, hud.kills],
-  );
-
   const finalizeMatch = useCallback(
     async ({ won, reason }) => {
       if (matchResult) return;
       playMatchOutcome(won);
       if (document.pointerLockElement) document.exitPointerLock?.();
-
-      const avgAei =
-        aeiHistory.length > 0
-          ? Math.round(aeiHistory.reduce((s, r) => s + r.overallAei, 0) / aeiHistory.length)
-          : 0;
 
       const summary = {
         mode: selectedMode,
@@ -207,8 +175,6 @@ export function ArenaMatchContainer() {
         kills: hud.kills,
         tasksUnlocked: unlockedTaskIds.length,
         survivedSeconds: elapsedSec,
-        aeiMatchScore: avgAei,
-        aeiHistory,
         xpEarned: hud.kills * 20 + unlockedTaskIds.length * 15 + (won ? 80 : 25),
         creditsEarned: hud.kills * 10 + unlockedTaskIds.length * 10 + (won ? 50 : 15),
       };
@@ -216,31 +182,19 @@ export function ArenaMatchContainer() {
       setMatchResult(summary);
       await recordMatchOutcome(summary);
     },
-    [matchResult, aeiHistory, selectedMode, hud.kills, unlockedTaskIds.length, elapsedSec, recordMatchOutcome],
+    [matchResult, selectedMode, hud.kills, unlockedTaskIds.length, elapsedSec, recordMatchOutcome],
   );
 
-  const handleChallengeSuccess = async (submitRes) => {
-    const taskObj = pendingTask;
-    if (!taskObj) return;
-
-    try {
-      // Enforce server unlock token consumption before granting gameplay privilege
-      await api.consumeUnlock({
-        unlockToken: submitRes.unlockToken,
-        taskType: taskObj.taskType,
-        taskTargetId: taskObj.id,
-      });
+  const handleActivateFieldTask = useCallback(
+    (taskObj) => {
+      if (!taskObj || matchResult) return;
+      if (unlockedTaskIds.includes(taskObj.id) && taskObj.taskType !== "unlock_extraction") return;
 
       setUnlockedTaskIds((prev) => Array.from(new Set([...prev, taskObj.id])));
-      if (submitRes.aei) {
-        setAeiHistory((prev) => [...prev, submitRes.aei]);
-      }
-      applyRewardDelta({
-        xp: submitRes.earnedXp || 40,
-        credits: submitRes.earnedCredits || 25,
-        aeiScore: submitRes.aei?.overallAei,
-        aeiBand: submitRes.aei?.band,
-      });
+      const earnedXp = taskObj.taskType === "access_mission_terminal" ? 45 : 35;
+      const bonusCredits =
+        taskObj.taskType === "access_intel" ? 80 : taskObj.taskType === "unlock_vehicle" ? 60 : 25;
+      applyRewardDelta({ xp: earnedXp, credits: bonusCredits });
 
       playRewardSound();
       if (taskObj.taskType === "unlock_supply_crate") combatActionsRef.current?.refillSupply?.();
@@ -250,15 +204,7 @@ export function ArenaMatchContainer() {
         updateLoadout({ primaryWeaponId: "weapon-m24" });
         combatActionsRef.current?.restoreWeaponSwap?.();
       }
-      if (taskObj.taskType === "access_intel") {
-        applyRewardDelta({ credits: 80 });
-      }
-      if (taskObj.taskType === "unlock_vehicle") {
-        applyRewardDelta({ credits: 60 });
-      }
       if (taskObj.taskType === "unlock_extraction") {
-        setActiveChallenge(null);
-        setPendingTask(null);
         finalizeMatch({ won: true, reason: "Extraction Authorized & Secured" });
         return;
       }
@@ -267,14 +213,11 @@ export function ArenaMatchContainer() {
         getSocket().emit("player:task_unlocked", { code: multiplayerRoom.code, taskType: taskObj.taskType });
       }
 
-      setChallengeToast(`${taskObj.label} Unlocked (+${submitRes.earnedXp} XP)`);
-      setTimeout(() => setChallengeToast(""), 3500);
-      setActiveChallenge(null);
-      setPendingTask(null);
-    } catch (err) {
-      toast.error(err?.message || "Server unlock verification failed.");
-    }
-  };
+      setChallengeToast(`${taskObj.label} Activated (+${earnedXp} XP)`);
+      setTimeout(() => setChallengeToast(""), 3200);
+    },
+    [matchResult, unlockedTaskIds, applyRewardDelta, updateLoadout, finalizeMatch, multiplayerRoom?.code],
+  );
 
   const requiredTreasureKills = hud.treasure?.requiredKills ?? (selectedMode === "training-ground" ? 1 : 3);
   const treasureReady = Boolean(hud.treasure?.unlocked);
@@ -287,7 +230,7 @@ export function ArenaMatchContainer() {
         : `Mission: Defeat hostiles (${hud.kills}/${requiredTreasureKills}) to unlock the Golden Kalash Treasure, loot guns/mags & stay inside shrinking zone.`);
 
   const isSimulationPaused =
-    paused || showInventory || showFullMap || showControlsGuide || Boolean(activeChallenge) || Boolean(matchResult);
+    paused || showInventory || showFullMap || showControlsGuide || Boolean(matchResult);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014]">
@@ -302,7 +245,7 @@ export function ArenaMatchContainer() {
           unlockedTaskIds={unlockedTaskIds}
           damageMultiplier={damageMultiplier}
           onHudUpdate={setHud}
-          onRequestTaskChallenge={handleRequestTaskChallenge}
+          onRequestTaskChallenge={handleActivateFieldTask}
           onHitEnemy={() => {
             setHitmarkerVisible(true);
             setTimeout(() => setHitmarkerVisible(false), 120);
@@ -335,7 +278,7 @@ export function ArenaMatchContainer() {
           onToggleControls={() => setShowControlsGuide((v) => !v)}
           onTogglePause={() => setPaused((p) => !p)}
           onToggleInventory={() => setShowInventory((v) => !v)}
-          onTriggerNearestTask={() => handleRequestTaskChallenge(hud.nearestTask)}
+          onTriggerNearestTask={() => handleActivateFieldTask(hud.nearestTask)}
           onInteractOrClaim={() => combatActionsRef.current?.interactOrClaim?.()}
           onMeleeAction={(kind) => combatActionsRef.current?.[kind]?.()}
           onFireAction={() => combatActionsRef.current?.fireShot?.()}
@@ -350,20 +293,7 @@ export function ArenaMatchContainer() {
         />
       )}
 
-      {/* Server-Validated AI Efficiency Terminal Overlay */}
-      {activeChallenge && !matchResult && (
-        <ChallengeTerminalModal
-          challenge={activeChallenge}
-          onSuccessUnlock={handleChallengeSuccess}
-          onRerequest={() => handleRequestTaskChallenge(pendingTask)}
-          onClose={() => {
-            setActiveChallenge(null);
-            setPendingTask(null);
-          }}
-        />
-      )}
-
-      {/* Post-Match Performance & Separate 6-Dimension AEI Summary */}
+      {/* Post-Match Combat Performance Summary */}
       {matchResult && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
           <div className="tactical-panel w-full max-w-xl border-[#D99B26] p-6">
@@ -381,22 +311,23 @@ export function ArenaMatchContainer() {
 
             <p className="mt-3 text-xs text-[#94A3B8]">{matchResult.reason}</p>
 
-            {/* Separated Scores: Combat Performance vs AI Efficiency Index */}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="border border-[#28313D] bg-[#10141A] p-3.5">
                 <h3 className="font-mono text-xs uppercase text-[#8F9AA8]">Combat Performance</h3>
                 <div className="mt-2 space-y-1 text-xs text-white">
                   <div className="flex justify-between"><span>Hostiles Neutralized</span><strong>{matchResult.kills}</strong></div>
-                  <div className="flex justify-between"><span>Tasks Authorized</span><strong>{matchResult.tasksUnlocked}</strong></div>
+                  <div className="flex justify-between"><span>Stations Cleared</span><strong>{matchResult.tasksUnlocked}</strong></div>
                   <div className="flex justify-between"><span>Time Elapsed</span><strong>{matchResult.survivedSeconds}s</strong></div>
                 </div>
               </div>
 
               <div className="border border-[#3F4A3C] bg-[#131914] p-3.5">
-                <h3 className="font-mono text-xs uppercase text-[#D99B26]">AI Efficiency Index (AEI)</h3>
-                <div className="mt-1 font-mono text-3xl font-bold text-white">{matchResult.aeiMatchScore}/100</div>
+                <h3 className="font-mono text-xs uppercase text-[#D99B26]">Mission Standing</h3>
+                <div className="mt-1 font-mono text-3xl font-bold text-white">
+                  {matchResult.won ? "VICTORY" : matchResult.kills >= 3 ? "BRAVO" : "MIA"}
+                </div>
                 <p className="mt-1 text-[11px] text-[#94A3B8]">
-                  Scored across Accuracy (35%), Quality (25%), Tools (15%), Tokens (10%), Speed (10%), Responsible AI (5%).
+                  Bharat Sector Combat Ops · {matchResult.kills} Hostile(s) Neutralized.
                 </p>
               </div>
             </div>
@@ -417,7 +348,6 @@ export function ArenaMatchContainer() {
                 onClick={() => {
                   setMatchResult(null);
                   setUnlockedTaskIds([]);
-                  setAeiHistory([]);
                   setElapsedSec(0);
                   setPaused(false);
                   setMatchRunKey((k) => k + 1);

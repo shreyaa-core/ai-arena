@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../client/src/game3d/LobbyScene3D.jsx", () => ({
@@ -18,11 +18,9 @@ vi.mock("../../client/src/game3d/ArenaWorld3D.jsx", () => ({
   ),
 }));
 
-import { ChallengeTerminalModal } from "../../client/src/components/game3d/ChallengeTerminalModal.jsx";
-import { api } from "../../client/src/services/apiClient.js";
 import App from "../../client/src/App.jsx";
 
-describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", () => {
+describe("AI Arena 3D Lobby, Customization & Match HUD", () => {
   it("renders professional AAA tactical lobby without technical backend status leak", () => {
     localStorage.clear();
     render(<App />);
@@ -37,7 +35,7 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByRole("button", { name: /Settings/i })).toBeInTheDocument();
 
     const bodyText = document.body.textContent || "";
-    expect(bodyText).not.toMatch(/Groq|Gemini|API key|PostgreSQL|Simulation Mode/i);
+    expect(bodyText).not.toMatch(/Groq|Gemini|API key|PostgreSQL|Simulation Mode|AEI Rating|AI Efficiency/i);
   });
 
   it("allows selecting Female Sentinel character inside Customize menu", async () => {
@@ -108,46 +106,5 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     fireEvent.click(screen.getByRole("button", { name: /Pause Game/i }));
     fireEvent.click(await screen.findByRole("button", { name: /Return to Lobby/i }));
     expect(await screen.findByRole("button", { name: /Play Solo Survival/i })).toBeInTheDocument();
-  });
-
-  it("submits server-validated AI Challenge answer inside ChallengeTerminalModal", async () => {
-    const spy = vi.spyOn(api, "submitChallenge").mockResolvedValueOnce({
-      ok: true,
-      passed: true,
-      unlockToken: "srv-unlock-token-999",
-      earnedXp: 45,
-      earnedCredits: 35,
-      aei: { overallAei: 94, band: "Master AI Tactician" },
-      explanation: "Strict schemas reduce parse failures and wasted retries.",
-    });
-    const onUnlock = vi.fn();
-
-    render(
-      <ChallengeTerminalModal
-        challenge={{
-          instanceId: "inst-abc-123",
-          title: "Supply Crate Authorization",
-          taskType: "unlock_supply_crate",
-          difficulty: "Beginner",
-          format: "mcq",
-          question: "Which prompt avoids invented telemetry numbers?",
-          options: ["Guess stats", "Output UNVERIFIED when data is missing"],
-          timeLimitSec: 45,
-          rewardXp: 45,
-          rewardCredits: 35,
-        }}
-        onSuccessUnlock={onUnlock}
-        onClose={() => {}}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /Output UNVERIFIED when data is missing/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Submit Clearance/i }));
-
-    await waitFor(() => {
-      expect(onUnlock).toHaveBeenCalledTimes(1);
-    });
-    expect(onUnlock.mock.calls[0][0].unlockToken).toBe("srv-unlock-token-999");
-    spy.mockRestore();
   });
 });

@@ -4,7 +4,7 @@ export const GAME_MODES = [
     label: "Solo Survival",
     map: "Ladakh Border Outpost",
     capacity: "Solo vs Hostile Forces",
-    description: "Infiltrate the Ladakh forward outpost, unlock tactical gear via AI challenges, and claim the Golden Kalash.",
+    description: "Infiltrate the Ladakh forward outpost, eliminate hostiles, loot weapons & supplies, and claim the Golden Kalash.",
     enabled: true,
   },
   {
@@ -12,7 +12,7 @@ export const GAME_MODES = [
     label: "Training Ground",
     map: "Pokhran Combat Range",
     capacity: "Safe Practice",
-    description: "Master movement, gun scopes, CQC strikes, and AI clearance drills at Pokhran Range.",
+    description: "Master movement, gun scopes, sprinting, and CQC strikes at Pokhran Range.",
     enabled: true,
   },
   {
@@ -20,7 +20,7 @@ export const GAME_MODES = [
     label: "AI Battle Royale",
     map: "Siachen Perimeter",
     capacity: "Up to 6 Players (Tested)",
-    description: "Outlast rivals inside a shrinking Himalayan perimeter while unlocking supply crates via AI clearance.",
+    description: "Outlast rivals inside a shrinking Himalayan perimeter while looting weapons and supply crates.",
     enabled: true,
   },
   {
@@ -28,7 +28,7 @@ export const GAME_MODES = [
     label: "Squad Mode",
     map: "Garuda Sector Co-op",
     capacity: "2-4 Players Squad",
-    description: "Coordinate as Garuda Squad, revive fallen comrades via AI triage, and hold strategic sectors.",
+    description: "Coordinate as Garuda Squad, clear outpost bunkers, and hold strategic sectors.",
     enabled: true,
   },
   {
@@ -36,7 +36,7 @@ export const GAME_MODES = [
     label: "Ranked Arena",
     map: "Agni Competitive",
     capacity: "Standardized Difficulty",
-    description: "Server-validated standardized difficulty and unified AEI tactical scoring.",
+    description: "Server-validated standardized difficulty and unified combat XP ranking.",
     enabled: true,
   },
   {
@@ -44,7 +44,7 @@ export const GAME_MODES = [
     label: "Mission Mode",
     map: "Chakravyuh Operations",
     capacity: "Objective Ops",
-    description: "Complete multi-checkpoint Bharat Sector operations with escalating AI tactical objectives.",
+    description: "Complete multi-checkpoint Bharat Sector tactical objectives and secure chopper extraction.",
     enabled: true,
   },
 ];

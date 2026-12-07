@@ -146,8 +146,8 @@ export function LobbyScreen() {
                 <span className="font-semibold text-white">{armor.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#8F9AA8]">AEI Rating</span>
-                <span className="font-mono text-[#D99B26]">{profile.aeiScore}/100 ({profile.aeiBand})</span>
+                <span className="text-[#8F9AA8]">Sector Rank</span>
+                <span className="font-mono text-[#D99B26]">Lv. {profile.level} · Bharat Ops</span>
               </div>
             </div>
           </div>

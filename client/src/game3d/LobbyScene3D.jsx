@@ -1,5 +1,5 @@
-import { Suspense, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, PerspectiveCamera, Sky } from "@react-three/drei";
 import * as THREE from "three";
 import { outfitById } from "../data/armory.js";
@@ -20,24 +20,34 @@ const WINGMAN_PATROL_ROUTE = [
   { x: -3.15, z: -4.4, pauseRotY: 0.25, holdSec: 3.6, action: "inspect" },
 ];
 
+const _camFwd = new THREE.Vector3();
+const _camRight = new THREE.Vector3();
+const _upVec = new THREE.Vector3(0, 1, 0);
+
 function lerpAngle(current, target, alpha) {
   const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
   return current + diff * Math.min(1, alpha);
 }
 
 /**
- * Animates a lobby operator through an autonomous patrol + gun-check routine.
+ * Animates a lobby operator through an autonomous patrol + gun-check routine,
+ * yielding cleanly to WASD / Arrow player movement & manual gun checks when interactive.
  */
 function LobbyPatrolOperator({
   route,
   initialPhaseTime = 0,
   walkSpeed = 1.05,
+  interactive = false,
+  keysRef = null,
+  triggerRef = null,
+  orbitRef = null,
   archetype,
   skinTone,
   outfitHex,
   accentHex,
   weaponId,
 }) {
+  const { camera } = useThree();
   const opRef = useRef(null);
   const stateRef = useRef({
     wpIndex: 0,
@@ -46,6 +56,9 @@ function LobbyPatrolOperator({
     x: route[0].x,
     z: route[0].z,
     rotY: route[0].pauseRotY,
+    manualUntil: 0,
+    manualAction: "idle",
+    manualActionUntil: 0,
   });
   const [animState, setAnimState] = useState(route[0].action);
   const lastAnimRef = useRef(route[0].action);
@@ -57,11 +70,91 @@ function LobbyPatrolOperator({
     }
   };
 
-  useFrame((_, delta) => {
+  useFrame((rootState, delta) => {
     const dt = Math.min(delta, 0.05);
+    const now = rootState.clock.elapsedTime;
     const s = stateRef.current;
-    const currentWp = route[s.wpIndex];
 
+    if (interactive && keysRef?.current) {
+      const keys = keysRef.current;
+      const forwardIn = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+      const strafeIn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+
+      if (triggerRef?.current === "inspect" || keys.KeyG || keys.KeyE) {
+        if (triggerRef) triggerRef.current = null;
+        s.manualAction = "inspect";
+        s.manualActionUntil = now + 3.4;
+        s.manualUntil = now + 5.5;
+      } else if (triggerRef?.current === "reload" || keys.KeyR) {
+        if (triggerRef) triggerRef.current = null;
+        s.manualAction = "reload";
+        s.manualActionUntil = now + 1.8;
+        s.manualUntil = now + 5.5;
+      }
+
+      if (forwardIn !== 0 || strafeIn !== 0) {
+        camera.getWorldDirection(_camFwd);
+        _camFwd.y = 0;
+        if (_camFwd.lengthSq() < 0.0001) _camFwd.set(0, 0, -1);
+        _camFwd.normalize();
+        _camRight.crossVectors(_camFwd, _upVec).normalize();
+
+        const moveX = _camFwd.x * forwardIn + _camRight.x * strafeIn;
+        const moveZ = _camFwd.z * forwardIn + _camRight.z * strafeIn;
+        const mag = Math.hypot(moveX, moveZ) || 1;
+        const nx = moveX / mag;
+        const nz = moveZ / mag;
+
+        const isSprinting = Boolean(keys.ShiftLeft || keys.ShiftRight);
+        const speed = isSprinting ? 2.65 : 1.45;
+        let nextX = THREE.MathUtils.clamp(s.x + nx * speed * dt, -3.9, 3.9);
+        let nextZ = THREE.MathUtils.clamp(s.z + nz * speed * dt, -10.0, 2.0);
+
+        // Keep clear of parked 4x4 vehicle footprint in midground right
+        if (nextX > 1.35 && nextZ < -6.1 && nextZ > -10.8) {
+          if (Math.abs(s.x - 1.35) < Math.abs(s.z - -6.1)) {
+            nextX = Math.min(nextX, 1.35);
+          } else {
+            nextZ = Math.max(nextZ, -6.1);
+          }
+        }
+
+        s.x = nextX;
+        s.z = nextZ;
+        s.rotY = lerpAngle(s.rotY, Math.atan2(nx, nz), dt * 9.5);
+        s.manualUntil = now + 5.0;
+        s.manualActionUntil = 0;
+        syncAnim(isSprinting ? "run" : "walk");
+
+        if (opRef.current) {
+          opRef.current.position.set(s.x, 0, s.z);
+          opRef.current.rotation.y = s.rotY;
+        }
+        if (orbitRef?.current) {
+          orbitRef.current.target.lerp(
+            _camFwd.set(s.x * 0.55, 0.92, Math.min(-0.2, s.z - 0.35)),
+            dt * 3.5,
+          );
+          orbitRef.current.update();
+        }
+        return;
+      }
+
+      if (now < s.manualUntil) {
+        if (now < s.manualActionUntil) {
+          syncAnim(s.manualAction);
+        } else {
+          syncAnim("idle");
+        }
+        if (opRef.current) {
+          opRef.current.position.set(s.x, 0, s.z);
+          opRef.current.rotation.y = s.rotY;
+        }
+        return;
+      }
+    }
+
+    const currentWp = route[s.wpIndex];
     if (s.phase === "hold") {
       s.timer += dt;
       s.rotY = lerpAngle(s.rotY, currentWp.pauseRotY, dt * 4.5);
@@ -97,6 +190,10 @@ function LobbyPatrolOperator({
       opRef.current.position.set(s.x, 0, s.z);
       opRef.current.rotation.y = s.rotY;
     }
+    if (interactive && orbitRef?.current) {
+      orbitRef.current.target.lerp(_camFwd.set(-0.25, 0.92, -0.3), dt * 1.5);
+      orbitRef.current.update();
+    }
   });
 
   return (
@@ -113,7 +210,7 @@ function LobbyPatrolOperator({
   );
 }
 
-function AlleyLandingStage({ loadout }) {
+function AlleyLandingStage({ loadout, keysRef, triggerRef, orbitRef }) {
   const outfit = outfitById(loadout.outfitId);
 
   const brickTex = useMemo(() => getBrickTexture(6, 2), []);
@@ -216,11 +313,15 @@ function AlleyLandingStage({ loadout }) {
         </group>
       ))}
 
-      {/* Primary Hero Operator — Autonomous Patrol, Gun Check & Tactical Scan */}
+      {/* Primary Hero Operator — User-Controlled (WASD/Arrows) + Autonomous Patrol & Gun Check */}
       <LobbyPatrolOperator
         route={HERO_PATROL_ROUTE}
         initialPhaseTime={1.6}
         walkSpeed={1.05}
+        interactive={true}
+        keysRef={keysRef}
+        triggerRef={triggerRef}
+        orbitRef={orbitRef}
         archetype={loadout.characterArchetype}
         skinTone={loadout.skinTone}
         outfitHex={outfit.primaryHex}
@@ -244,17 +345,54 @@ function AlleyLandingStage({ loadout }) {
   );
 }
 
-export function LobbyScene3D({ loadout, graphicsPreset = "high" }) {
+export function LobbyScene3D({ loadout, graphicsPreset = "high", controlsEnabled = true }) {
   const dpr = graphicsPreset === "low" ? [0.75, 1] : graphicsPreset === "ultra" ? [1, 2] : [1, 1.5];
+  const keysRef = useRef({});
+  const triggerRef = useRef(null);
+  const orbitRef = useRef(null);
+
+  useEffect(() => {
+    if (!controlsEnabled) {
+      keysRef.current = {};
+      triggerRef.current = null;
+      return undefined;
+    }
+
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code.startsWith("Arrow")) e.preventDefault();
+      if (e.code === "KeyG" || e.code === "KeyE") triggerRef.current = "inspect";
+      if (e.code === "KeyR") triggerRef.current = "reload";
+      keysRef.current[e.code] = true;
+    };
+    const onKeyUp = (e) => {
+      keysRef.current[e.code] = false;
+    };
+    const onBlur = () => {
+      keysRef.current = {};
+      triggerRef.current = null;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [controlsEnabled]);
 
   return (
     <div className="absolute inset-0">
       <Canvas shadows={graphicsPreset !== "low"} dpr={dpr} gl={{ antialias: graphicsPreset !== "low" }}>
         <PerspectiveCamera makeDefault position={[0.25, 1.38, 4.55]} fov={44} />
         <Suspense fallback={null}>
-          <AlleyLandingStage loadout={loadout} />
+          <AlleyLandingStage loadout={loadout} keysRef={keysRef} triggerRef={triggerRef} orbitRef={orbitRef} />
         </Suspense>
         <OrbitControls
+          ref={orbitRef}
           enablePan={false}
           enableZoom={true}
           minDistance={2.5}

@@ -38,6 +38,7 @@ export function LobbyScreen() {
     settings,
     selectedMode,
     setSelectedMode,
+    activeMenu,
     setActiveMenu,
     launchMatch,
     multiplayerRoom,
@@ -61,7 +62,7 @@ export function LobbyScreen() {
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014] text-[#E6EBF2]">
       {/* Live Playable Third-Person 3D Outpost Alley Landing Viewport */}
       <ViewportErrorBoundary>
-        <LobbyScene3D loadout={loadout} graphicsPreset={settings.graphicsPreset} />
+        <LobbyScene3D loadout={loadout} graphicsPreset={settings.graphicsPreset} controlsEnabled={!activeMenu} />
       </ViewportErrorBoundary>
 
       {/* Landing Overlay UI Shell */}
@@ -151,29 +152,34 @@ export function LobbyScreen() {
             </div>
           </div>
 
-          {/* Squad Roster Selector Strip */}
-          <div className="pointer-events-auto hidden items-center gap-1.5 border border-[#2B3440] bg-[#10141A]/90 p-1.5 md:flex" role="group" aria-label="Quick Operator Roster">
-            {CHARACTER_ARCHETYPES.map((op) => {
-              const selected = loadout.characterArchetype === op.id;
-              return (
-                <button
-                  key={op.id}
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    updateLoadout({ characterArchetype: op.id });
-                  }}
-                  className={`border px-3 py-1.5 text-left text-xs transition-colors ${
-                    selected
-                      ? "border-[#D99B26] bg-[#3F4A3C] text-white"
-                      : "border-[#252D38] bg-[#161C24] text-[#94A3B8] hover:text-white"
-                  }`}
-                >
-                  <div className="font-bold uppercase tracking-wide">{op.name}</div>
-                  <div className="font-mono text-[10px] text-[#D99B26]">{op.gender} · {op.role}</div>
-                </button>
-              );
-            })}
+          {/* Squad Roster Selector Strip + Interactive Walk Hint */}
+          <div className="pointer-events-auto hidden flex-col items-center gap-1.5 md:flex">
+            <div className="whitespace-nowrap border border-[#26303D] bg-[#0D1014]/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+              WASD / Arrows Move · G Check Gun · R Reload
+            </div>
+            <div className="flex items-center gap-1.5 border border-[#2B3440] bg-[#10141A]/90 p-1.5" role="group" aria-label="Quick Operator Roster">
+              {CHARACTER_ARCHETYPES.map((op) => {
+                const selected = loadout.characterArchetype === op.id;
+                return (
+                  <button
+                    key={op.id}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      updateLoadout({ characterArchetype: op.id });
+                    }}
+                    className={`border px-3 py-1.5 text-left text-xs transition-colors ${
+                      selected
+                        ? "border-[#D99B26] bg-[#3F4A3C] text-white"
+                        : "border-[#252D38] bg-[#161C24] text-[#94A3B8] hover:text-white"
+                    }`}
+                  >
+                    <div className="font-bold uppercase tracking-wide">{op.name}</div>
+                    <div className="font-mono text-[10px] text-[#D99B26]">{op.gender} · {op.role}</div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Right Tactical Launch Panel */}

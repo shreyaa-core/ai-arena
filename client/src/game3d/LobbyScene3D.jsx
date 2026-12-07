@@ -40,6 +40,7 @@ function LobbyPatrolOperator({
   interactive = false,
   keysRef = null,
   triggerRef = null,
+  sprintToggleRef = null,
   orbitRef = null,
   archetype,
   skinTone,
@@ -105,7 +106,7 @@ function LobbyPatrolOperator({
         const nx = moveX / mag;
         const nz = moveZ / mag;
 
-        const isSprinting = Boolean(keys.ShiftLeft || keys.ShiftRight);
+        const isSprinting = Boolean(keys.ShiftLeft || keys.ShiftRight || sprintToggleRef?.current);
         const speed = isSprinting ? 2.65 : 1.45;
         let nextX = THREE.MathUtils.clamp(s.x + nx * speed * dt, -3.9, 3.9);
         let nextZ = THREE.MathUtils.clamp(s.z + nz * speed * dt, -10.0, 2.0);
@@ -210,7 +211,7 @@ function LobbyPatrolOperator({
   );
 }
 
-function AlleyLandingStage({ loadout, keysRef, triggerRef, orbitRef }) {
+function AlleyLandingStage({ loadout, keysRef, triggerRef, sprintToggleRef, orbitRef }) {
   const outfit = outfitById(loadout.outfitId);
 
   const brickTex = useMemo(() => getBrickTexture(6, 2), []);
@@ -321,6 +322,7 @@ function AlleyLandingStage({ loadout, keysRef, triggerRef, orbitRef }) {
         interactive={true}
         keysRef={keysRef}
         triggerRef={triggerRef}
+        sprintToggleRef={sprintToggleRef}
         orbitRef={orbitRef}
         archetype={loadout.characterArchetype}
         skinTone={loadout.skinTone}
@@ -349,6 +351,7 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high", controlsEnabled
   const dpr = graphicsPreset === "low" ? [0.75, 1] : graphicsPreset === "ultra" ? [1, 2] : [1, 1.5];
   const keysRef = useRef({});
   const triggerRef = useRef(null);
+  const sprintToggleRef = useRef(false);
   const orbitRef = useRef(null);
 
   useEffect(() => {
@@ -364,6 +367,7 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high", controlsEnabled
       if (e.code.startsWith("Arrow")) e.preventDefault();
       if (e.code === "KeyG" || e.code === "KeyE") triggerRef.current = "inspect";
       if (e.code === "KeyR") triggerRef.current = "reload";
+      if (e.code === "KeyZ" && !e.repeat) sprintToggleRef.current = !sprintToggleRef.current;
       keysRef.current[e.code] = true;
     };
     const onKeyUp = (e) => {
@@ -389,7 +393,13 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high", controlsEnabled
       <Canvas shadows={graphicsPreset !== "low"} dpr={dpr} gl={{ antialias: graphicsPreset !== "low" }}>
         <PerspectiveCamera makeDefault position={[0.25, 1.38, 4.55]} fov={44} />
         <Suspense fallback={null}>
-          <AlleyLandingStage loadout={loadout} keysRef={keysRef} triggerRef={triggerRef} orbitRef={orbitRef} />
+          <AlleyLandingStage
+            loadout={loadout}
+            keysRef={keysRef}
+            triggerRef={triggerRef}
+            sprintToggleRef={sprintToggleRef}
+            orbitRef={orbitRef}
+          />
         </Suspense>
         <OrbitControls
           ref={orbitRef}

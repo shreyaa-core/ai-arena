@@ -141,6 +141,7 @@ function ArenaSimulation({
   const pitchRef = useRef(0.18);
   const aimingRef = useRef(false);
   const scopedToggleRef = useRef(false);
+  const sprintToggleRef = useRef(false);
   const shootingRef = useRef(false);
   const animStateRef = useRef("idle");
   const triggerMeleeRef = useRef(null);
@@ -247,6 +248,11 @@ function ArenaSimulation({
         gameStateRef.current.hudTimer = 0;
         playClick();
       },
+      toggleSprint: () => {
+        sprintToggleRef.current = !sprintToggleRef.current;
+        gameStateRef.current.hudTimer = 0;
+        playClick();
+      },
       switchWeapon: (slotIdx) => switchWeaponRef.current?.(slotIdx),
       interactOrClaim: () => interactRef.current?.(),
     };
@@ -281,6 +287,11 @@ function ArenaSimulation({
         } else if (e.code === scopeKey || (scopeKey === "KeyV" && keyLower === "v")) {
           e.preventDefault();
           scopedToggleRef.current = !scopedToggleRef.current;
+          gameStateRef.current.hudTimer = 0;
+          playClick();
+        } else if (e.code === "KeyZ" || keyLower === "z") {
+          e.preventDefault();
+          sprintToggleRef.current = !sprintToggleRef.current;
           gameStateRef.current.hudTimer = 0;
           playClick();
         } else if (e.code === switchKey || (switchKey === "KeyQ" && keyLower === "q")) {
@@ -778,7 +789,9 @@ function ArenaSimulation({
     if (k[settings.keybindings?.left || "KeyA"]) moveDir.sub(right);
 
     const isCrouch = Boolean(k[settings.keybindings?.crouch || "KeyC"]);
-    const isSprint = Boolean(k[settings.keybindings?.sprint || "ShiftLeft"]) && !isCrouch && !isScopedNow;
+    const sprintKey = settings.keybindings?.sprint || "ShiftLeft";
+    const shiftHeld = Boolean(k[sprintKey] || k.ShiftRight);
+    const isSprint = (shiftHeld || Boolean(sprintToggleRef.current)) && !isCrouch && !isScopedNow;
     const moveSpeed = isCrouch ? 3.4 : isSprint ? 8.8 : isScopedNow ? 4.2 : 6.0;
 
     const curVel = rigidRef.current.linvel();
@@ -1024,6 +1037,7 @@ function ArenaSimulation({
           return { id, slot: idx + 1, name: def.name, kind: def.kind, mag: st.mag, reserve: st.reserve };
         }),
         scoped: isScopedNow,
+        sprinting: Boolean(sprintToggleRef.current || shiftHeld),
         scopeZoomLabel:
           weapon.kind === "marksman" ? "2.4x SNIPER" : weapon.kind === "rifle" ? "1.6x OPTIC" : "1.3x REFLEX",
         lootBanner: gs.lastLootBanner && now - gs.lastLootBanner.at < 2400 ? gs.lastLootBanner.text : null,

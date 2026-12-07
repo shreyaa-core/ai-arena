@@ -160,6 +160,7 @@ export function GameHud3D({
   onFireAction,
   onReloadAction,
   onToggleScope,
+  onToggleSprint,
   onSelectWeapon,
   onExitMatch,
   showInventory,
@@ -394,8 +395,19 @@ export function GameHud3D({
             })}
           </div>
 
-          {/* Clickable Shoot + Melee Actions */}
-          <div className="pointer-events-auto mt-1.5 flex justify-end gap-1.5">
+          {/* Clickable Run, Shoot + Melee Actions */}
+          <div className="pointer-events-auto mt-1.5 flex flex-wrap justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => onToggleSprint?.()}
+              className={`border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                hud.sprinting
+                  ? "border-[#4ADE80] bg-[#143322] text-white"
+                  : "border-[#94A3B8]/60 bg-[#141920] text-[#E2E8F0] hover:bg-[#1E293B]"
+              }`}
+            >
+              [Z] Run
+            </button>
             <button
               type="button"
               onClick={() => onToggleScope?.()}
@@ -436,7 +448,7 @@ export function GameHud3D({
               [R] Reload
             </button>
           </div>
-          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">LMB / F Shoot · RMB / V Scope · 1-3 / Q Gun · R Refill · E Loot</div>
+          <div className="mt-1 font-mono text-[10px] text-[#8F9AA8]">Shift / Z Run · LMB / F Shoot · RMB / V Scope · 1-3 / Q Gun · R Refill</div>
         </div>
       </div>
 

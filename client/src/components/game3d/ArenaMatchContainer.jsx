@@ -61,6 +61,7 @@ export function ArenaMatchContainer() {
     enemies: [],
     zoneRadius: 78,
     measuredFps: 60,
+    sprinting: false,
   });
 
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -77,6 +78,7 @@ export function ArenaMatchContainer() {
   const [challengeToast, setChallengeToast] = useState("");
   const [aeiHistory, setAeiHistory] = useState([]);
   const [matchResult, setMatchResult] = useState(null);
+  const [matchRunKey, setMatchRunKey] = useState(0);
   const [remotePlayers, setRemotePlayers] = useState([]);
   const combatActionsRef = useRef(null);
 
@@ -291,6 +293,7 @@ export function ArenaMatchContainer() {
     <div className="relative h-screen w-screen overflow-hidden bg-[#0D1014]">
       <MatchViewportGuard>
         <ArenaWorld3D
+          key={matchRunKey}
           mode={selectedMode}
           loadout={loadout}
           unlockedItemIds={unlockedItemIds}
@@ -338,6 +341,7 @@ export function ArenaMatchContainer() {
           onFireAction={() => combatActionsRef.current?.fireShot?.()}
           onReloadAction={() => combatActionsRef.current?.reloadMag?.()}
           onToggleScope={() => combatActionsRef.current?.toggleScope?.()}
+          onToggleSprint={() => combatActionsRef.current?.toggleSprint?.()}
           onSelectWeapon={(slotIdx) => combatActionsRef.current?.switchWeapon?.(slotIdx)}
           onExitMatch={() => {
             setMultiplayerRoom(null);
@@ -415,6 +419,8 @@ export function ArenaMatchContainer() {
                   setUnlockedTaskIds([]);
                   setAeiHistory([]);
                   setElapsedSec(0);
+                  setPaused(false);
+                  setMatchRunKey((k) => k + 1);
                 }}
               >
                 <RotateCcw className="h-4 w-4" /> Deploy Again

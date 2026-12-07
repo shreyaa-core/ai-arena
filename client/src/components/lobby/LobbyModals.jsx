@@ -43,7 +43,7 @@ export function ControlsGuidePanel() {
         { keys: "W / A / S / D", desc: "Move Forward / Left / Back / Right" },
         { keys: "Arrow Up / Down", desc: "Walk Forward / Backward" },
         { keys: "Mouse / Arrow Left-Right", desc: "Turn Camera & Aim Direction" },
-        { keys: "Left Shift", desc: "Sprint Faster" },
+        { keys: "Left / Right Shift or Z", desc: "Run / Sprint Faster (Hold Shift or Toggle Z)" },
         { keys: "C", desc: "Crouch Stance" },
         { keys: "Space", desc: "Jump" },
       ],
@@ -334,7 +334,7 @@ export function SettingsPanel({
         <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#CBD5E1] sm:grid-cols-3">
           <span>Move: W / A / S / D</span>
           <span>Turn Camera: Mouse / Arrows</span>
-          <span>Sprint: Shift</span>
+          <span>Sprint / Run: Shift / Z</span>
           <span>Crouch: C</span>
           <span>Jump: Space</span>
           <span>Interact / AI Gate: E</span>

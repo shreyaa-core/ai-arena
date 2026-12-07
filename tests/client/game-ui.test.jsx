@@ -79,6 +79,10 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(await screen.findByTestId("arena-3d-world")).toHaveAttribute("data-mode", "solo-survival");
     expect(screen.getByLabelText(/Tactical Mini-Map/i)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Weapon Slots/i })).toBeInTheDocument();
+    const runBtn = screen.getByRole("button", { name: /\[Z\] Run/i });
+    expect(runBtn).toBeInTheDocument();
+    fireEvent.click(runBtn);
+    fireEvent.click(screen.getByRole("button", { name: /\[V\] Scope/i }));
     expect(screen.getByRole("button", { name: /\[F\] Shoot/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[V\] Scope/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\[P\] Punch/i })).toBeInTheDocument();

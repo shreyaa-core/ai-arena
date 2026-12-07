@@ -11,7 +11,7 @@ export const WORLD_TASKS = [
   {
     id: "crate-alpha",
     taskType: "unlock_supply_crate",
-    label: "Supply Crate Alpha",
+    label: "Siachen Supply Crate",
     pos: [-14, 0.48, -12],
     rewardHint: "+45 Rifle Ammo & +35 Shield",
     color: "#D99B26",
@@ -19,7 +19,7 @@ export const WORLD_TASKS = [
   {
     id: "tactical-jeep",
     taskType: "unlock_vehicle",
-    label: "Disabled Recon 4x4",
+    label: "DRDO Recon 4x4",
     pos: [11.5, 0.48, 6],
     rewardHint: "Vehicle Comms & +60 Credits",
     color: "#38BDF8",
@@ -27,15 +27,15 @@ export const WORLD_TASKS = [
   {
     id: "armory-station",
     taskType: "obtain_equipment",
-    label: "Garage Armory Locker",
+    label: "Garuda Armory Locker",
     pos: [-20, 0.48, 10],
-    rewardHint: "Equip Field Marksman Rifle",
+    rewardHint: "Equip Vidhwansak Marksman Rifle",
     color: "#588157",
   },
   {
     id: "bunker-door",
     taskType: "enter_restricted_building",
-    label: "Restricted Brick Hall Door",
+    label: "Ladakh Bunker Gate",
     pos: [24, 0.48, -21],
     rewardHint: "Open Restricted Intel Vault",
     color: "#C43C3C",
@@ -43,7 +43,7 @@ export const WORLD_TASKS = [
   {
     id: "mission-terminal",
     taskType: "access_mission_terminal",
-    label: "Outpost Mission Terminal",
+    label: "ISRO Uplink Terminal",
     pos: [-5, 0.48, -26],
     rewardHint: "Recon Telemetry & +45 XP",
     color: "#38BDF8",
@@ -51,7 +51,7 @@ export const WORLD_TASKS = [
   {
     id: "repair-bench",
     taskType: "repair_equipment",
-    label: "Field Armor Bench",
+    label: "Bhabha Kavach Bench",
     pos: [8, 0.48, 26],
     rewardHint: "Full Shield & Armor Restore",
     color: "#588157",
@@ -59,7 +59,7 @@ export const WORLD_TASKS = [
   {
     id: "intel-vault",
     taskType: "access_intel",
-    label: "Classified Intel Terminal",
+    label: "Classified Dossier Terminal",
     pos: [24, 0.48, -30],
     rewardHint: "Intel Dossier (+80 Credits)",
     color: "#38BDF8",
@@ -67,7 +67,7 @@ export const WORLD_TASKS = [
   {
     id: "upgrade-console",
     taskType: "upgrade_equipment",
-    label: "Training Range Console",
+    label: "Pokhran Range Console",
     pos: [-26, 0.48, -28],
     rewardHint: "+35% Weapon Precision Boost",
     color: "#D99B26",
@@ -75,7 +75,7 @@ export const WORLD_TASKS = [
   {
     id: "extraction-pad",
     taskType: "unlock_extraction",
-    label: "Extraction Helipad Beacon",
+    label: "Bharat Chopper Pad",
     pos: [0, 0.48, 48],
     rewardHint: "Authorize Tactical Extraction",
     color: "#EAB308",

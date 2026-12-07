@@ -70,10 +70,20 @@ export function LobbyScreen() {
         <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3340] bg-[#0D1014]/88 px-5 py-3">
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2.5">
-              <Crosshair className="h-5 w-5 text-[#D99B26]" />
-              <h1 className="font-display text-2xl font-bold uppercase tracking-[0.14em] text-white">
-                AI ARENA
-              </h1>
+              <div className="flex h-6 w-1.5 flex-col overflow-hidden rounded-xs" aria-hidden="true">
+                <span className="flex-1 bg-[#FF9933]" />
+                <span className="flex-1 bg-white" />
+                <span className="flex-1 bg-[#138808]" />
+              </div>
+              <Crosshair className="h-5 w-5 text-[#FF9933]" />
+              <div>
+                <h1 className="font-display text-2xl font-bold uppercase tracking-[0.14em] text-white">
+                  AI ARENA
+                </h1>
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FF9933]">
+                  Bharat Sector Ops · Jai Hind
+                </p>
+              </div>
             </div>
 
             <nav className="flex flex-wrap items-center gap-1" aria-label="Lobby Navigation">

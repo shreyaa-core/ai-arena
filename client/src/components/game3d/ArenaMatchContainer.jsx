@@ -279,10 +279,10 @@ export function ArenaMatchContainer() {
   const objectiveText =
     activeMission?.objectiveSummary ||
     (treasureReady
-      ? "TREASURE UNLOCKED! Follow the Golden Beacon to North Plaza and press [E] to claim it!"
+      ? "GOLDEN KALASH UNLOCKED! Follow the Golden Beacon to North Chowk and press [E] to claim it!"
       : selectedMode === "training-ground"
-        ? `Practice fighting (${hud.kills}/${requiredTreasureKills} kill), collect Loots & claim the Golden Treasure [E].`
-        : `Target: Kill opponents (${hud.kills}/${requiredTreasureKills}) to unlock Golden Treasure, loot guns/mags & stay inside shrinking zone.`);
+        ? `Pokhran Drill (${hud.kills}/${requiredTreasureKills} kill), collect Loots & claim the Golden Kalash [E].`
+        : `Mission: Defeat hostiles (${hud.kills}/${requiredTreasureKills}) to unlock the Golden Kalash Treasure, loot guns/mags & stay inside shrinking zone.`);
 
   const isSimulationPaused =
     paused || showInventory || showFullMap || showControlsGuide || Boolean(activeChallenge) || Boolean(matchResult);

@@ -45,7 +45,7 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /Customize/i }));
-    fireEvent.click(await screen.findByText(/Aria Sato \(Female\)/i));
+    fireEvent.click(await screen.findByText(/Capt\. Ananya Nair \(Female\)/i));
     fireEvent.click(screen.getByRole("button", { name: /Close Menu/i }));
 
     expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
@@ -63,7 +63,7 @@ describe("AI Arena 3D Lobby, Customization, Match HUD & AI Challenge Terminal", 
     expect(screen.getByText(/Punch \(CQC\): P/i)).toBeInTheDocument();
     expect(screen.getByText(/Kick \(Heavy\): K/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText(/Aria Sato \(Female\)/i));
+    fireEvent.click(screen.getByText(/Capt\. Ananya Nair \(Female\)/i));
     expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
 
     fireEvent.click(screen.getByRole("button", { name: /Lobby Hangar/i }));

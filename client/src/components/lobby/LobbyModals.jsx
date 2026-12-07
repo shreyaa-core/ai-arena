@@ -541,7 +541,7 @@ export function LobbyModals() {
 
   if (activeMenu === "missions") {
     return (
-      <ModalFrame title="Field Operations" subtitle="Structured Outpost Missions" onClose={close}>
+      <ModalFrame title="Bharat Field Operations" subtitle="Ladakh & Siachen Sector Missions" onClose={close}>
         <div className="space-y-3">
           {MISSIONS_OPS.map((op) => (
             <div key={op.id} className="flex flex-wrap items-center justify-between gap-4 border border-[#2C3542] bg-[#141A21] p-4">

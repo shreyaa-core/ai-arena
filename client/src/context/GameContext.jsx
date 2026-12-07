@@ -62,7 +62,7 @@ export function GameProvider({ children }) {
   const [activeMenu, setActiveMenu] = useState(null); // null | customize | missions | inventory | leaderboard | settings | auth | multiplayer
   const [authUser, setAuthUser] = useState(null);
   const [profile, setProfile] = useState({
-    alias: saved.alias || "Operator-01",
+    alias: saved.alias && saved.alias !== "Operator-01" ? saved.alias : "Veer-01",
     level: 1,
     xp: 0,
     credits: 250,
@@ -113,7 +113,7 @@ export function GameProvider({ children }) {
       const xp = Number(meRes.user.xp || 0);
       const level = Math.max(1, Math.floor(xp / 200) + 1);
       setProfile({
-        alias: meRes.user.alias || "Operator",
+        alias: meRes.user.alias && meRes.user.alias !== "Operator-01" ? meRes.user.alias : "Veer-01",
         level: meRes.user.rank_level || level,
         xp,
         credits: Number(meRes.user.coins ?? 250),
@@ -166,7 +166,7 @@ export function GameProvider({ children }) {
         try {
           const res = await api.completeMatch({
             mode: summary.mode,
-            mapId: "sector-zero-outpost",
+            mapId: "bharat-sector-outpost",
             kills: summary.kills,
             tasksUnlocked: summary.tasksUnlocked,
             aeiMatchScore: summary.aeiMatchScore,

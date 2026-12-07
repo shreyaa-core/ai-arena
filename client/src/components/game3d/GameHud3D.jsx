@@ -182,12 +182,12 @@ export function GameHud3D({
       {/* Top Row: Objective, Compass + Timer, Mini-Map Radar */}
       <div className="flex items-start justify-between gap-4">
         {/* Top Left: Objective, Treasure Status & Match State */}
-        <div className="tactical-panel max-w-xs px-3.5 py-2.5 text-xs">
-          <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#D99B26]">
-            <span className="flex items-center gap-1.5"><Target className="h-3.5 w-3.5" /> Objective</span>
+        <div className="tactical-panel max-w-xs border-l-2 border-l-[#FF9933] px-3.5 py-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#FF9933]">
+            <span className="flex items-center gap-1.5"><Target className="h-3.5 w-3.5" /> Bharat Sector Ops</span>
             <span className={hud.treasure?.unlocked ? "text-[#4ADE80]" : "text-[#FBBF24]"}>
               {hud.treasure?.unlocked
-                ? "TREASURE UNLOCKED"
+                ? "KALASH UNLOCKED"
                 : `KEY: ${hud.kills}/${hud.treasure?.requiredKills ?? 3}`}
             </span>
           </div>
@@ -452,7 +452,7 @@ export function GameHud3D({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C3542] bg-[#10141A] px-4 py-3">
               <div>
                 <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-                  Sector Zero Tactical Map
+                  Bharat Sector Tactical Map
                 </h2>
                 <p className="font-mono text-xs text-[#38BDF8]">
                   Shrinking Zone: {hud.zoneRadius}m · Zoom: {mapZoom.toFixed(1)}x · Kills: {hud.kills}/{hud.treasure?.requiredKills ?? 3}

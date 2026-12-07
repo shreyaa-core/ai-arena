@@ -120,6 +120,7 @@ export function CharacterModel({
     rightHandBone,
     spineBone,
     rightArmBone,
+    rightForeArmBone,
     leftArmBone,
     leftForeArmBone,
     rightUpLegBone,
@@ -133,6 +134,7 @@ export function CharacterModel({
     let rHand = null;
     let spine = null;
     let rArm = null;
+    let rForeArm = null;
     let lArm = null;
     let lForeArm = null;
     let rUpLeg = null;
@@ -144,6 +146,7 @@ export function CharacterModel({
         if (/^RightHand$/i.test(child.name)) rHand = child;
         if (/^Spine1$/i.test(child.name)) spine = child;
         if (/^RightArm$/i.test(child.name)) rArm = child;
+        if (/^RightForeArm$/i.test(child.name)) rForeArm = child;
         if (/^LeftArm$/i.test(child.name)) lArm = child;
         if (/^LeftForeArm$/i.test(child.name)) lForeArm = child;
         if (/^RightUpLeg$/i.test(child.name)) rUpLeg = child;
@@ -166,6 +169,7 @@ export function CharacterModel({
       rightHandBone: rHand,
       spineBone: spine,
       rightArmBone: rArm,
+      rightForeArmBone: rForeArm,
       leftArmBone: lArm,
       leftForeArmBone: lForeArm,
       rightUpLegBone: rUpLeg,
@@ -234,6 +238,7 @@ export function CharacterModel({
       punch: ["idle"],
       kick: ["idle"],
       reload: ["idle"],
+      inspect: ["idle"],
       interact: ["idle"],
       hit: ["idle"],
       victory: ["idle"],
@@ -302,6 +307,20 @@ export function CharacterModel({
         applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisX, 0.28);
       } else if (animState === "reload") {
         applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.85 + Math.sin(t * 10) * 0.22);
+      } else if (animState === "inspect") {
+        // Lobby tactical gun-check & perimeter scan cycle: raise firearm across chest, inspect receiver/scope, look around
+        const inspectWave = 0.5 - 0.5 * Math.cos(t * 1.45);
+        const tiltWave = Math.sin(t * 2.1);
+        const scanHead = Math.sin(t * 0.95);
+        applyCharSpaceBoneRotation(spineBone, groupRef.current, _axisY, scanHead * 0.14);
+        applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisX, -0.58 - 0.52 * inspectWave);
+        applyCharSpaceBoneRotation(rightArmBone, groupRef.current, _axisY, 0.28 + 0.22 * tiltWave);
+        applyCharSpaceBoneRotation(rightForeArmBone, groupRef.current, _axisX, -0.45 - 0.35 * inspectWave);
+        applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisX, -0.62 - 0.42 * inspectWave);
+        applyCharSpaceBoneRotation(leftArmBone, groupRef.current, _axisY, -0.36);
+        applyCharSpaceBoneRotation(leftForeArmBone, groupRef.current, _axisX, -0.38 - 0.28 * inspectWave);
+        applyCharSpaceBoneRotation(headBone, groupRef.current, _axisX, 0.22 * inspectWave);
+        applyCharSpaceBoneRotation(headBone, groupRef.current, _axisY, scanHead * 0.26);
       }
       if (animState !== "reload" && (isAiming || isShooting)) {
         const recoil = isShooting ? Math.sin(t * 46) * 0.14 : 0;
@@ -338,7 +357,7 @@ export function CharacterModel({
     }
   });
 
-  const packColor = isHostile ? "#7F1D1D" : outfitHex;
+  const packColor = isHostile ? "#7F1D1D" : "#333A36";
 
   return (
     <group ref={groupRef} scale={scale}>

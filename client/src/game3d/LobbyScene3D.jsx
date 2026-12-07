@@ -1,24 +1,124 @@
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, PerspectiveCamera, Sky } from "@react-three/drei";
+import * as THREE from "three";
 import { outfitById } from "../data/armory.js";
 import { CharacterModel } from "./CharacterModel.jsx";
 import { getAsphaltTexture, getBrickTexture, getCorrugatedDoorTexture } from "./textures3d.js";
 
-function AlleyLandingStage({ loadout }) {
+const HERO_PATROL_ROUTE = [
+  { x: -0.45, z: 0.2, pauseRotY: 0.28, holdSec: 4.2, action: "inspect" },
+  { x: 0.65, z: -0.45, pauseRotY: -0.32, holdSec: 3.4, action: "reload" },
+  { x: -0.15, z: -0.85, pauseRotY: 0.15, holdSec: 3.8, action: "inspect" },
+  { x: -1.05, z: -0.2, pauseRotY: 0.45, holdSec: 3.2, action: "idle" },
+];
+
+const WINGMAN_PATROL_ROUTE = [
+  { x: -2.45, z: -3.2, pauseRotY: 0.42, holdSec: 3.6, action: "inspect" },
+  { x: -1.95, z: -5.4, pauseRotY: 0.15, holdSec: 3.8, action: "idle" },
+  { x: -2.85, z: -6.8, pauseRotY: 0.55, holdSec: 3.4, action: "reload" },
+  { x: -3.15, z: -4.4, pauseRotY: 0.25, holdSec: 3.6, action: "inspect" },
+];
+
+function lerpAngle(current, target, alpha) {
+  const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + diff * Math.min(1, alpha);
+}
+
+/**
+ * Animates a lobby operator through an autonomous patrol + gun-check routine.
+ */
+function LobbyPatrolOperator({
+  route,
+  initialPhaseTime = 0,
+  walkSpeed = 1.05,
+  archetype,
+  skinTone,
+  outfitHex,
+  accentHex,
+  weaponId,
+}) {
   const opRef = useRef(null);
+  const stateRef = useRef({
+    wpIndex: 0,
+    phase: "hold", // hold | walk
+    timer: initialPhaseTime,
+    x: route[0].x,
+    z: route[0].z,
+    rotY: route[0].pauseRotY,
+  });
+  const [animState, setAnimState] = useState(route[0].action);
+  const lastAnimRef = useRef(route[0].action);
+
+  const syncAnim = (nextAnim) => {
+    if (lastAnimRef.current !== nextAnim) {
+      lastAnimRef.current = nextAnim;
+      setAnimState(nextAnim);
+    }
+  };
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const s = stateRef.current;
+    const currentWp = route[s.wpIndex];
+
+    if (s.phase === "hold") {
+      s.timer += dt;
+      s.rotY = lerpAngle(s.rotY, currentWp.pauseRotY, dt * 4.5);
+      syncAnim(currentWp.action);
+      if (s.timer >= currentWp.holdSec) {
+        s.timer = 0;
+        s.phase = "walk";
+        s.wpIndex = (s.wpIndex + 1) % route.length;
+      }
+    } else {
+      const targetWp = route[s.wpIndex];
+      const dx = targetWp.x - s.x;
+      const dz = targetWp.z - s.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist <= 0.08) {
+        s.x = targetWp.x;
+        s.z = targetWp.z;
+        s.phase = "hold";
+        s.timer = 0;
+        syncAnim(targetWp.action);
+      } else {
+        const moveYaw = Math.atan2(dx, dz);
+        s.rotY = lerpAngle(s.rotY, moveYaw, dt * 6.5);
+        const step = Math.min(dist, walkSpeed * dt);
+        s.x += (dx / dist) * step;
+        s.z += (dz / dist) * step;
+        syncAnim("walk");
+      }
+    }
+
+    if (opRef.current) {
+      opRef.current.position.set(s.x, 0, s.z);
+      opRef.current.rotation.y = s.rotY;
+    }
+  });
+
+  return (
+    <group ref={opRef} position={[route[0].x, 0, route[0].z]} rotation={[0, route[0].pauseRotY, 0]}>
+      <CharacterModel
+        archetype={archetype}
+        animState={animState}
+        skinTone={skinTone}
+        outfitHex={outfitHex}
+        accentHex={accentHex}
+        weaponId={weaponId}
+      />
+    </group>
+  );
+}
+
+function AlleyLandingStage({ loadout }) {
   const outfit = outfitById(loadout.outfitId);
 
   const brickTex = useMemo(() => getBrickTexture(6, 2), []);
   const asphaltTex = useMemo(() => getAsphaltTexture(2, 12), []);
   const blueDoorTex = useMemo(() => getCorrugatedDoorTexture("#2B6A8E"), []);
-
-  useFrame((state) => {
-    if (opRef.current) {
-      // Subtle hero idle turn while facing the lobby camera in 3/4 stance
-      opRef.current.rotation.y = 0.28 + Math.sin(state.clock.elapsedTime * 0.5) * 0.08;
-    }
-  });
 
   const wingmanArch = loadout.characterArchetype === "male-operator" ? "female-sentinel" : "male-operator";
 
@@ -116,28 +216,28 @@ function AlleyLandingStage({ loadout }) {
         </group>
       ))}
 
-      {/* Primary Hero Operator — Framed Full Head-to-Toe Above Bottom UI Controls */}
-      <group ref={opRef} position={[-0.45, 0.0, 0.15]}>
-        <CharacterModel
-          archetype={loadout.characterArchetype}
-          animState="idle"
-          skinTone={loadout.skinTone}
-          outfitHex={outfit.primaryHex}
-          accentHex={outfit.accentHex}
-          weaponId={loadout.primaryWeaponId}
-        />
-      </group>
+      {/* Primary Hero Operator — Autonomous Patrol, Gun Check & Tactical Scan */}
+      <LobbyPatrolOperator
+        route={HERO_PATROL_ROUTE}
+        initialPhaseTime={1.6}
+        walkSpeed={1.05}
+        archetype={loadout.characterArchetype}
+        skinTone={loadout.skinTone}
+        outfitHex={outfit.primaryHex}
+        accentHex={outfit.accentHex}
+        weaponId={loadout.primaryWeaponId}
+      />
 
-      {/* Wingman Operator Standing Overwatch in Background Left */}
-      <group position={[-2.35, 0.0, -3.2]} rotation={[0, 0.35, 0]}>
-        <CharacterModel
-          archetype={wingmanArch}
-          animState="idle"
-          outfitHex="#202630"
-          accentHex="#D99B26"
-          weaponId="weapon-vector"
-        />
-      </group>
+      {/* Wingman Operator — Staggered Alley Patrol & Weapon Check */}
+      <LobbyPatrolOperator
+        route={WINGMAN_PATROL_ROUTE}
+        initialPhaseTime={3.1}
+        walkSpeed={1.15}
+        archetype={wingmanArch}
+        outfitHex="#202630"
+        accentHex="#FF9933"
+        weaponId="weapon-vector"
+      />
 
       <ContactShadows position={[0, 0.01, 0]} opacity={0.55} scale={12} blur={1.6} far={4} />
     </>

@@ -65,58 +65,58 @@ export function LobbyScreen() {
       </ViewportErrorBoundary>
 
       {/* Landing Overlay UI Shell */}
-      <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-5 md:p-7">
+      <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-4 md:p-5">
         {/* Top Bar: Logo, Navigation, Profile & Currency */}
-        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#2A3340] bg-[#0D1014]/88 px-5 py-3">
-          <div className="flex flex-wrap items-center gap-6">
-            <div className="flex items-center gap-2.5">
+        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 border-b border-[#2A3340] bg-[#0D1014]/88 px-4 py-2 xl:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-3 xl:flex-nowrap xl:gap-5">
+            <div className="flex shrink-0 items-center gap-2">
               <div className="flex h-6 w-1.5 flex-col overflow-hidden rounded-xs" aria-hidden="true">
                 <span className="flex-1 bg-[#FF9933]" />
                 <span className="flex-1 bg-white" />
                 <span className="flex-1 bg-[#138808]" />
               </div>
-              <Crosshair className="h-5 w-5 text-[#FF9933]" />
-              <div>
-                <h1 className="font-display text-2xl font-bold uppercase tracking-[0.14em] text-white">
+              <Crosshair className="h-4 w-4 text-[#FF9933]" />
+              <div className="leading-tight">
+                <h1 className="font-display text-xl font-bold uppercase tracking-[0.12em] text-white whitespace-nowrap">
                   AI ARENA
                 </h1>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FF9933]">
+                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#FF9933] whitespace-nowrap">
                   Bharat Sector Ops · Jai Hind
                 </p>
               </div>
             </div>
 
-            <nav className="flex flex-wrap items-center gap-1" aria-label="Lobby Navigation">
-              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("customize"); }}>
+            <nav className="flex flex-wrap items-center gap-0.5 xl:flex-nowrap" aria-label="Lobby Navigation">
+              <Button variant="ghost" size="sm" className="px-2.5 whitespace-nowrap" onClick={() => { playClick(); setActiveMenu("customize"); }}>
                 <Sliders className="h-3.5 w-3.5" /> Customize
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("missions"); }}>
+              <Button variant="ghost" size="sm" className="px-2.5 whitespace-nowrap" onClick={() => { playClick(); setActiveMenu("missions"); }}>
                 <Target className="h-3.5 w-3.5" /> Missions
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("inventory"); }}>
+              <Button variant="ghost" size="sm" className="px-2.5 whitespace-nowrap" onClick={() => { playClick(); setActiveMenu("inventory"); }}>
                 <Briefcase className="h-3.5 w-3.5" /> Inventory
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("leaderboard"); }}>
+              <Button variant="ghost" size="sm" className="px-2.5 whitespace-nowrap" onClick={() => { playClick(); setActiveMenu("leaderboard"); }}>
                 <Trophy className="h-3.5 w-3.5" /> Leaderboard
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("controls"); }}>
+              <Button variant="ghost" size="sm" className="px-2.5 whitespace-nowrap" onClick={() => { playClick(); setActiveMenu("controls"); }}>
                 <Keyboard className="h-3.5 w-3.5" /> Controls
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => { playClick(); setActiveMenu("settings"); }}>
+              <Button variant="ghost" size="sm" className="px-2.5 whitespace-nowrap" onClick={() => { playClick(); setActiveMenu("settings"); }}>
                 <Settings className="h-3.5 w-3.5" /> Settings
               </Button>
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="border border-[#2C3542] bg-[#151B22] px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-[#D99B26]">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="border border-[#2C3542] bg-[#151B22] px-2.5 py-1.5 font-mono text-xs uppercase tracking-wider text-[#D99B26] whitespace-nowrap">
               Credits: <strong className="text-white">{profile.credits}</strong>
             </div>
 
             <button
               type="button"
               onClick={() => { playClick(); setActiveMenu("auth"); }}
-              className="flex items-center gap-2.5 border border-[#2C3542] bg-[#151B22] px-3.5 py-1.5 text-left hover:border-[#D99B26]"
+              className="flex items-center gap-2 border border-[#2C3542] bg-[#151B22] px-3 py-1 text-left whitespace-nowrap hover:border-[#D99B26]"
             >
               <User className="h-4 w-4 text-[#D99B26]" />
               <div className="leading-tight">

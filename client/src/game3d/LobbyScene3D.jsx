@@ -150,7 +150,7 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high" }) {
   return (
     <div className="absolute inset-0">
       <Canvas shadows={graphicsPreset !== "low"} dpr={dpr} gl={{ antialias: graphicsPreset !== "low" }}>
-        <PerspectiveCamera makeDefault position={[0.25, 1.32, 4.1]} fov={42} />
+        <PerspectiveCamera makeDefault position={[0.25, 1.38, 4.55]} fov={44} />
         <Suspense fallback={null}>
           <AlleyLandingStage loadout={loadout} />
         </Suspense>
@@ -161,7 +161,7 @@ export function LobbyScene3D({ loadout, graphicsPreset = "high" }) {
           maxDistance={6.8}
           minPolarAngle={Math.PI * 0.26}
           maxPolarAngle={Math.PI * 0.52}
-          target={[-0.25, 0.72, -0.3]}
+          target={[-0.25, 0.92, -0.3]}
         />
       </Canvas>
     </div>

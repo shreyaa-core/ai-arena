@@ -219,6 +219,73 @@ export const ARMOR_CATALOG = [
   { id: "armor-plate-2", name: "Bhabha Kavach Plate Carrier", slot: "armor", tier: 2, priceCredits: 220, maxShield: 85 },
 ];
 
+export const SCOPE_CATALOG = [
+  {
+    id: "scope-iron",
+    name: "Iron Sights",
+    shortLabel: "1.2x",
+    zoomLabel: "1.2x IRON SIGHTS",
+    slot: "scope",
+    tier: 1,
+    priceCredits: 0,
+    fov: 60,
+    spreadFactor: 0.72,
+    reticleColor: "#FBBF24",
+  },
+  {
+    id: "scope-reddot",
+    name: "Red Dot Reflex (1.5x)",
+    shortLabel: "1.5x",
+    zoomLabel: "1.5x RED DOT",
+    slot: "scope",
+    tier: 1,
+    priceCredits: 0,
+    fov: 52,
+    spreadFactor: 0.48,
+    reticleColor: "#EF4444",
+  },
+  {
+    id: "scope-holo",
+    name: "Tactical Holo (2.0x)",
+    shortLabel: "2x",
+    zoomLabel: "2.0x HOLO OPTIC",
+    slot: "scope",
+    tier: 1,
+    priceCredits: 0,
+    fov: 44,
+    spreadFactor: 0.35,
+    reticleColor: "#38BDF8",
+  },
+  {
+    id: "scope-acog",
+    name: "4x Bharat ACOG",
+    shortLabel: "4x",
+    zoomLabel: "4.0x ACOG",
+    slot: "scope",
+    tier: 2,
+    priceCredits: 0,
+    fov: 34,
+    spreadFactor: 0.22,
+    reticleColor: "#4ADE80",
+  },
+  {
+    id: "scope-sniper",
+    name: "8x Long-Range Optic",
+    shortLabel: "8x",
+    zoomLabel: "8.0x SNIPER",
+    slot: "scope",
+    tier: 3,
+    priceCredits: 0,
+    fov: 22,
+    spreadFactor: 0.12,
+    reticleColor: "#38BDF8",
+  },
+];
+
+export function scopeById(id) {
+  return SCOPE_CATALOG.find((s) => s.id === id) || SCOPE_CATALOG[2];
+}
+
 export const MISSIONS_OPS = [
   {
     id: "op-sector-zero-recon",

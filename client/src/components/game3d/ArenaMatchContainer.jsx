@@ -59,6 +59,7 @@ export function ArenaMatchContainer() {
     zoneRadius: 78,
     measuredFps: 60,
     sprinting: false,
+    activeScopeId: loadout.scopeId || "scope-holo",
   });
 
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -284,6 +285,11 @@ export function ArenaMatchContainer() {
           onFireAction={() => combatActionsRef.current?.fireShot?.()}
           onReloadAction={() => combatActionsRef.current?.reloadMag?.()}
           onToggleScope={() => combatActionsRef.current?.toggleScope?.()}
+          onSelectScope={(scopeId) => {
+            combatActionsRef.current?.selectScope?.(scopeId);
+            updateLoadout({ scopeId });
+          }}
+          onCycleScope={() => combatActionsRef.current?.cycleScope?.()}
           onToggleSprint={() => combatActionsRef.current?.toggleSprint?.()}
           onSelectWeapon={(slotIdx) => combatActionsRef.current?.switchWeapon?.(slotIdx)}
           onExitMatch={() => {

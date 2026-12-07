@@ -7,6 +7,7 @@ import {
   HAIR_STYLES,
   MISSIONS_OPS,
   OUTFIT_CATALOG,
+  SCOPE_CATALOG,
   SKIN_TONES,
   WEAPON_CATALOG,
 } from "../../data/armory.js";
@@ -52,7 +53,8 @@ export function ControlsGuidePanel() {
       title: "Weapons, Scope & Refills",
       rows: [
         { keys: "Left Click (LMB) / F", desc: "Shoot Active Weapon" },
-        { keys: "Right Click (RMB) / V", desc: "Aim Down Scope (1.3x - 2.4x Zoom)" },
+        { keys: "Right Click (RMB) / V", desc: "Aim Down Equipped Scope (1.2x - 8x Zoom)" },
+        { keys: "O", desc: "Cycle / Switch Gun Scope Option (1.2x - 8x)" },
         { keys: "R", desc: "Reload / Refill Magazine" },
         { keys: "1 / 2 / 3", desc: "Equip Weapon Slot 1, 2, or 3" },
         { keys: "Q / Mouse Wheel", desc: "Cycle Switch Weapons" },
@@ -341,6 +343,7 @@ export function SettingsPanel({
           <span>Reload: R</span>
           <span>Shoot: LMB / F</span>
           <span>Scope / Aim: RMB / V</span>
+          <span>Cycle Scope: O</span>
           <span>Change / Replace Gun: 1-3 / Q / E</span>
           <span>Reload Mag: R</span>
           <span>Tactical Map &amp; Zoom: M / [ / ]</span>
@@ -417,6 +420,7 @@ export function LobbyModals() {
     if (item.slot === "secondary_weapon") updateLoadout({ secondaryWeaponId: item.id });
     if (item.slot === "armor") updateLoadout({ armorId: item.id });
     if (item.slot === "outfit") updateLoadout({ outfitId: item.id });
+    if (item.slot === "scope") updateLoadout({ scopeId: item.id });
   };
 
   if (activeMenu === "customize") {
@@ -534,6 +538,31 @@ export function LobbyModals() {
               })}
             </div>
           </div>
+
+          <div>
+            <p className="mb-2 font-mono text-xs uppercase text-[#8F9AA8]">Weapon Scope Optic (Switchable In-Match with [O])</p>
+            <div className="grid gap-2.5 sm:grid-cols-5" role="group" aria-label="Scope Optic Selector">
+              {SCOPE_CATALOG.map((sc) => {
+                const equipped = (loadout.scopeId || "scope-holo") === sc.id;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => updateLoadout({ scopeId: sc.id })}
+                    className={`border p-2.5 text-left ${
+                      equipped ? "border-[#38BDF8] bg-[#16324A]" : "border-[#2B3440] bg-[#161C24]"
+                    }`}
+                  >
+                    <div className="font-mono text-xs font-bold text-[#7DD3FC]">{sc.shortLabel}</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-white">{sc.name.replace(/\s*\(.*?\)/, "")}</div>
+                    <div className="mt-1 font-mono text-[10px] text-[#D99B26]">
+                      {equipped ? "Equipped" : "Select"}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </ModalFrame>
     );
@@ -568,7 +597,7 @@ export function LobbyModals() {
   }
 
   if (activeMenu === "inventory") {
-    const allItems = [...WEAPON_CATALOG, ...ARMOR_CATALOG, ...OUTFIT_CATALOG];
+    const allItems = [...WEAPON_CATALOG, ...SCOPE_CATALOG, ...ARMOR_CATALOG, ...OUTFIT_CATALOG];
     return (
       <ModalFrame title="Armory & Inventory" subtitle={`Available Balance: ${profile.credits} Credits`} onClose={close}>
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -578,7 +607,8 @@ export function LobbyModals() {
               loadout.primaryWeaponId === it.id ||
               loadout.secondaryWeaponId === it.id ||
               loadout.armorId === it.id ||
-              loadout.outfitId === it.id;
+              loadout.outfitId === it.id ||
+              (loadout.scopeId || "scope-holo") === it.id;
             return (
               <div key={it.id} className="flex items-center justify-between border border-[#2B3440] bg-[#141A21] p-3">
                 <div>

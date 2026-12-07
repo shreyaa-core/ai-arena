@@ -44,9 +44,12 @@ describe("AI Arena 3D Lobby, Customization & Match HUD", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Customize/i }));
     fireEvent.click(await screen.findByText(/Capt\. Ananya Nair \(Female\)/i));
+    expect(screen.getByRole("group", { name: /Scope Optic Selector/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /4x Bharat ACOG/i }));
     fireEvent.click(screen.getByRole("button", { name: /Close Menu/i }));
 
     expect(screen.getByTestId("lobby-3d-canvas")).toHaveAttribute("data-archetype", "female-sentinel");
+    expect(screen.getByText(/4x Bharat ACOG/i)).toBeInTheDocument();
   });
 
   it("shows all navigations and lets players change avatars directly inside Settings", async () => {
@@ -77,6 +80,10 @@ describe("AI Arena 3D Lobby, Customization & Match HUD", () => {
     expect(await screen.findByTestId("arena-3d-world")).toHaveAttribute("data-mode", "solo-survival");
     expect(screen.getByLabelText(/Tactical Mini-Map/i)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Weapon Slots/i })).toBeInTheDocument();
+    const scopeGroup = screen.getByRole("group", { name: /Scope Options/i });
+    expect(scopeGroup).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /8x/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Cycle Scope Option/i }));
     const runBtn = screen.getByRole("button", { name: /\[Z\] Run/i });
     expect(runBtn).toBeInTheDocument();
     fireEvent.click(runBtn);

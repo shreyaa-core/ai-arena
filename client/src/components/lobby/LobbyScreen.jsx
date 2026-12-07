@@ -1,6 +1,6 @@
 import React from "react";
 import { Crosshair, Play, Settings, Shield, Sliders, Trophy, User, Briefcase, Target, Keyboard } from "lucide-react";
-import { CHARACTER_ARCHETYPES, GAME_MODES, outfitById, weaponById, armorById } from "../../data/armory.js";
+import { CHARACTER_ARCHETYPES, GAME_MODES, armorById, outfitById, scopeById, weaponById } from "../../data/armory.js";
 import { useGame } from "../../context/GameContext.jsx";
 import { LobbyScene3D } from "../../game3d/LobbyScene3D.jsx";
 import { playClick } from "../../utils/audio3d.js";
@@ -48,6 +48,7 @@ export function LobbyScreen() {
   const weapon = weaponById(loadout.primaryWeaponId);
   const armor = armorById(loadout.armorId);
   const outfit = outfitById(loadout.outfitId);
+  const scope = scopeById(loadout.scopeId);
 
   const handlePlay = () => {
     playClick();
@@ -144,6 +145,10 @@ export function LobbyScreen() {
               <div className="flex justify-between">
                 <span className="text-[#8F9AA8]">Armor</span>
                 <span className="font-semibold text-white">{armor.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#8F9AA8]">Scope Optic</span>
+                <span className="font-semibold text-[#7DD3FC]">{scope.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#8F9AA8]">Sector Rank</span>

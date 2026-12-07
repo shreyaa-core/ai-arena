@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import { CapsuleCollider, Physics, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
-import { armorById, buildMatchArsenal, outfitById, weaponById } from "../data/armory.js";
+import { SCOPE_CATALOG, armorById, buildMatchArsenal, outfitById, scopeById, weaponById } from "../data/armory.js";
 import { getSocket } from "../services/socketService.js";
 import { playClick, playFootstep, playGunshot, playHitmarker, playKick, playPunch, playReload, playRewardSound } from "../utils/audio3d.js";
 import { CharacterModel } from "./CharacterModel.jsx";
@@ -160,12 +160,16 @@ function ArenaSimulation({
 
   const [arsenalIds, setArsenalIds] = useState(() => buildMatchArsenal(loadout, unlockedItemIds));
   const [activeSlotIdx, setActiveSlotIdx] = useState(0);
+  const [activeScopeId, setActiveScopeId] = useState(() => scopeById(loadout.scopeId).id);
+  const activeScopeIdRef = useRef(activeScopeId);
+  activeScopeIdRef.current = activeScopeId;
   activeSlotRef.current = activeSlotIdx;
   arsenalIdsRef.current = arsenalIds;
   const activeWeaponId = arsenalIds[activeSlotIdx] || arsenalIds[0] || loadout.primaryWeaponId;
   const weapon = weaponById(activeWeaponId);
   const armor = armorById(loadout.armorId);
   const outfit = outfitById(loadout.outfitId);
+  const activeScope = scopeById(activeScopeId);
 
   const ammoByWeaponRef = useRef({});
   for (const wId of arsenalIds) {
@@ -248,6 +252,23 @@ function ArenaSimulation({
         gameStateRef.current.hudTimer = 0;
         playClick();
       },
+      selectScope: (nextScopeId) => {
+        const chosen = scopeById(nextScopeId);
+        activeScopeIdRef.current = chosen.id;
+        setActiveScopeId(chosen.id);
+        gameStateRef.current.lastLootBanner = { text: `SCOPE: ${chosen.name.toUpperCase()}`, at: performance.now() };
+        gameStateRef.current.hudTimer = 0;
+        playClick();
+      },
+      cycleScope: () => {
+        const curIdx = SCOPE_CATALOG.findIndex((s) => s.id === activeScopeIdRef.current);
+        const next = SCOPE_CATALOG[(Math.max(0, curIdx) + 1) % SCOPE_CATALOG.length];
+        activeScopeIdRef.current = next.id;
+        setActiveScopeId(next.id);
+        gameStateRef.current.lastLootBanner = { text: `SCOPE: ${next.name.toUpperCase()}`, at: performance.now() };
+        gameStateRef.current.hudTimer = 0;
+        playClick();
+      },
       toggleSprint: () => {
         sprintToggleRef.current = !sprintToggleRef.current;
         gameStateRef.current.hudTimer = 0;
@@ -289,6 +310,9 @@ function ArenaSimulation({
           scopedToggleRef.current = !scopedToggleRef.current;
           gameStateRef.current.hudTimer = 0;
           playClick();
+        } else if (e.code === "KeyO" || keyLower === "o") {
+          e.preventDefault();
+          combatActionsRef?.current?.cycleScope?.();
         } else if (e.code === "KeyZ" || keyLower === "z") {
           e.preventDefault();
           sprintToggleRef.current = !sprintToggleRef.current;
@@ -418,7 +442,8 @@ function ArenaSimulation({
       setPlayerShootingVisual(true);
 
       const isScopedNow = aimingRef.current || scopedToggleRef.current;
-      const effectiveWeapon = isScopedNow ? { ...weapon, spread: weapon.spread * 0.35 } : weapon;
+      const scopeDefNow = scopeById(activeScopeIdRef.current);
+      const effectiveWeapon = isScopedNow ? { ...weapon, spread: weapon.spread * scopeDefNow.spreadFactor } : weapon;
       const muzzleOrigin = new THREE.Vector3(pos.x, pos.y + (isCrouch ? 1.0 : 1.42), pos.z);
       const { tracers: shotTracers, hits } = evaluateWeaponShot({
         weapon: effectiveWeapon,
@@ -744,13 +769,8 @@ function ArenaSimulation({
 
     // Close over-the-right-shoulder third-person camera framing + smooth tactical Scope FOV zoom
     const isScopedNow = aimingRef.current || scopedToggleRef.current;
-    const targetFov = isScopedNow
-      ? weapon.kind === "marksman"
-        ? 32
-        : weapon.kind === "rifle"
-          ? 46
-          : 54
-      : 72;
+    const scopeDefFrame = scopeById(activeScopeIdRef.current);
+    const targetFov = isScopedNow ? scopeDefFrame.fov : 72;
     if (Math.abs(camera.fov - targetFov) > 0.15) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.25);
       camera.updateProjectionMatrix();
@@ -1038,8 +1058,9 @@ function ArenaSimulation({
         }),
         scoped: isScopedNow,
         sprinting: Boolean(sprintToggleRef.current || shiftHeld),
-        scopeZoomLabel:
-          weapon.kind === "marksman" ? "2.4x SNIPER" : weapon.kind === "rifle" ? "1.6x OPTIC" : "1.3x REFLEX",
+        activeScopeId: activeScope.id,
+        scopeZoomLabel: activeScope.zoomLabel,
+        scopeColor: activeScope.reticleColor,
         lootBanner: gs.lastLootBanner && now - gs.lastLootBanner.at < 2400 ? gs.lastLootBanner.text : null,
         meleeAction: gs.lastMeleeEvent && now - gs.lastMeleeEvent.at < 850 ? gs.lastMeleeEvent : null,
       });
@@ -1090,6 +1111,7 @@ function ArenaSimulation({
           outfitHex={outfit.primaryHex}
           accentHex={outfit.accentHex}
           weaponId={activeWeaponId}
+          scopeId={activeScopeId}
           isAiming={Boolean(aimingRef.current || scopedToggleRef.current)}
           isShooting={playerShootingVisual}
         />

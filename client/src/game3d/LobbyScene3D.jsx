@@ -47,6 +47,7 @@ function LobbyPatrolOperator({
   outfitHex,
   accentHex,
   weaponId,
+  scopeId,
 }) {
   const { camera } = useThree();
   const opRef = useRef(null);
@@ -206,6 +207,7 @@ function LobbyPatrolOperator({
         outfitHex={outfitHex}
         accentHex={accentHex}
         weaponId={weaponId}
+        scopeId={scopeId}
       />
     </group>
   );
@@ -329,6 +331,7 @@ function AlleyLandingStage({ loadout, keysRef, triggerRef, sprintToggleRef, orbi
         outfitHex={outfit.primaryHex}
         accentHex={outfit.accentHex}
         weaponId={loadout.primaryWeaponId}
+        scopeId={loadout.scopeId}
       />
 
       {/* Wingman Operator — Staggered Alley Patrol & Weapon Check */}

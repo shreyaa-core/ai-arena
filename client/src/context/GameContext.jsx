@@ -14,6 +14,7 @@ const DEFAULT_LOADOUT = {
   primaryWeaponId: "weapon-mk18",
   secondaryWeaponId: "weapon-p226",
   armorId: "armor-kevlar-1",
+  scopeId: "scope-holo",
 };
 
 const DEFAULT_SETTINGS = {
@@ -71,7 +72,18 @@ export function GameProvider({ children }) {
   });
   const [loadout, setLoadout] = useState({ ...DEFAULT_LOADOUT, ...(saved.loadout || {}) });
   const [unlockedItemIds, setUnlockedItemIds] = useState(
-    saved.unlockedItemIds || ["weapon-mk18", "weapon-m870", "weapon-p226", "armor-kevlar-1", "outfit-olive-recon"],
+    saved.unlockedItemIds || [
+      "weapon-mk18",
+      "weapon-m870",
+      "weapon-p226",
+      "armor-kevlar-1",
+      "outfit-olive-recon",
+      "scope-iron",
+      "scope-reddot",
+      "scope-holo",
+      "scope-acog",
+      "scope-sniper",
+    ],
   );
   const [settings, setSettings] = useState({
     ...DEFAULT_SETTINGS,

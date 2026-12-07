@@ -89,6 +89,7 @@ export function CharacterModel({
   outfitHex = "#4A5842",
   accentHex = "#D99B26",
   weaponId = "weapon-mk18",
+  scopeId = null,
   isHostile = false,
   isAiming = false,
   isShooting = false,
@@ -422,8 +423,13 @@ export function CharacterModel({
               <meshStandardMaterial color="#5C4028" roughness={0.75} />
             </mesh>
           )}
-          {/* Top Optical Scopes & Sights mounted per weapon type */}
-          {weapon.kind === "marksman" ? (
+          {/* Top Optical Scopes & Sights mounted per selected Scope Option or weapon default */}
+          {weapon.kind === "pistol" ? (
+            <mesh position={[0, 0.036, -0.02]} castShadow>
+              <boxGeometry args={[0.02, 0.018, 0.04]} />
+              <meshStandardMaterial color="#181C22" metalness={0.75} roughness={0.3} />
+            </mesh>
+          ) : scopeId === "scope-sniper" || (!scopeId && weapon.kind === "marksman") ? (
             <group position={[0, 0.064, -0.04]}>
               <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
                 <cylinderGeometry args={[0.02, 0.024, 0.3, 12]} />
@@ -434,23 +440,23 @@ export function CharacterModel({
                 <meshBasicMaterial color="#38BDF8" />
               </mesh>
             </group>
-          ) : weapon.kind === "rifle" ? (
-            <group position={[0, 0.058, -0.02]}>
+          ) : scopeId === "scope-acog" ? (
+            <group position={[0, 0.06, -0.03]}>
               <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-                <cylinderGeometry args={[0.016, 0.018, 0.16, 10]} />
-                <meshStandardMaterial color="#11161C" metalness={0.82} roughness={0.25} />
+                <cylinderGeometry args={[0.018, 0.021, 0.21, 10]} />
+                <meshStandardMaterial color="#16212C" metalness={0.82} roughness={0.24} />
               </mesh>
-              <mesh position={[0, 0, -0.082]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.014, 0.014, 0.014, 8]} />
-                <meshBasicMaterial color="#38BDF8" />
+              <mesh position={[0, 0, -0.105]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.018, 0.018, 0.016, 8]} />
+                <meshBasicMaterial color="#4ADE80" />
               </mesh>
             </group>
-          ) : weapon.kind === "pistol" ? (
-            <mesh position={[0, 0.036, -0.02]} castShadow>
-              <boxGeometry args={[0.02, 0.018, 0.04]} />
-              <meshStandardMaterial color="#181C22" metalness={0.75} roughness={0.3} />
+          ) : scopeId === "scope-iron" ? (
+            <mesh position={[0, 0.048, -0.02]} castShadow>
+              <boxGeometry args={[0.018, 0.018, 0.05]} />
+              <meshStandardMaterial color="#1E242B" metalness={0.78} roughness={0.28} />
             </mesh>
-          ) : (
+          ) : scopeId === "scope-reddot" || (!scopeId && weapon.kind !== "rifle") ? (
             <group position={[0, 0.056, -0.02]}>
               <mesh castShadow>
                 <boxGeometry args={[0.028, 0.028, 0.075]} />
@@ -459,6 +465,17 @@ export function CharacterModel({
               <mesh position={[0, 0.002, -0.04]}>
                 <sphereGeometry args={[0.009, 6, 6]} />
                 <meshBasicMaterial color="#EF4444" />
+              </mesh>
+            </group>
+          ) : (
+            <group position={[0, 0.058, -0.02]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+                <cylinderGeometry args={[0.016, 0.018, 0.16, 10]} />
+                <meshStandardMaterial color="#11161C" metalness={0.82} roughness={0.25} />
+              </mesh>
+              <mesh position={[0, 0, -0.082]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.014, 0.014, 0.014, 8]} />
+                <meshBasicMaterial color="#38BDF8" />
               </mesh>
             </group>
           )}

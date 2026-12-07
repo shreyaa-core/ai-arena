@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Shield, Heart, Crosshair, Pause, Package, Compass, Target, Settings, X, Map as MapIcon, ZoomIn, ZoomOut, Keyboard } from "lucide-react";
-import { buildMatchArsenal, weaponById } from "../../data/armory.js";
+import { SCOPE_CATALOG, buildMatchArsenal, scopeById, weaponById } from "../../data/armory.js";
 import { projectMapCoords, TREASURE_CONFIG } from "../../game3d/combatUtils.js";
 import { ControlsGuidePanel, SettingsPanel } from "../lobby/LobbyModals.jsx";
 import { Button } from "../ui/button.jsx";
@@ -160,6 +160,8 @@ export function GameHud3D({
   onFireAction,
   onReloadAction,
   onToggleScope,
+  onSelectScope,
+  onCycleScope,
   onToggleSprint,
   onSelectWeapon,
   onExitMatch,
@@ -170,6 +172,7 @@ export function GameHud3D({
 }) {
   const [showInMatchSettings, setShowInMatchSettings] = useState(false);
   const weapon = weaponById(hud.activeWeaponId || loadout.primaryWeaponId);
+  const currentScope = scopeById(hud.activeScopeId || loadout.scopeId);
   const weaponSlots =
     hud.weaponSlots && hud.weaponSlots.length > 0
       ? hud.weaponSlots
@@ -279,12 +282,20 @@ export function GameHud3D({
             data-testid="scope-overlay"
             className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center"
           >
-            <div className="relative flex h-64 w-64 items-center justify-center rounded-full border-2 border-[#38BDF8]/80 bg-[#070B10]/20 shadow-[0_0_0_9999px_rgba(7,10,14,0.45)]">
-              <div className="absolute h-px w-full bg-[#38BDF8]/55" />
-              <div className="absolute h-full w-px bg-[#38BDF8]/55" />
-              <div className="h-10 w-10 rounded-full border border-[#38BDF8]/70" />
-              <span className="absolute bottom-3 border border-[#38BDF8]/60 bg-[#0D131A]/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#7DD3FC]">
-                {hud.scopeZoomLabel || "1.6x OPTIC"}
+            <div
+              className={`relative flex items-center justify-center rounded-full border-2 bg-[#070B10]/20 shadow-[0_0_0_9999px_rgba(7,10,14,0.48)] ${
+                currentScope.fov <= 36 ? "h-72 w-72" : "h-60 w-60"
+              }`}
+              style={{ borderColor: currentScope.reticleColor }}
+            >
+              <div className="absolute h-px w-full opacity-55" style={{ backgroundColor: currentScope.reticleColor }} />
+              <div className="absolute h-full w-px opacity-55" style={{ backgroundColor: currentScope.reticleColor }} />
+              <div className="h-10 w-10 rounded-full border opacity-75" style={{ borderColor: currentScope.reticleColor }} />
+              <span
+                className="absolute bottom-3 border bg-[#0D131A]/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest"
+                style={{ borderColor: currentScope.reticleColor, color: currentScope.reticleColor }}
+              >
+                {hud.scopeZoomLabel || currentScope.zoomLabel}
               </span>
             </div>
           </div>
@@ -393,6 +404,37 @@ export function GameHud3D({
                 </button>
               );
             })}
+          </div>
+
+          {/* Scope Optic Option Strip (1.2x - 8x or [O] Cycle) */}
+          <div className="pointer-events-auto mt-1.5 flex flex-wrap items-center justify-end gap-1" role="group" aria-label="Scope Options">
+            <span className="mr-1 font-mono text-[9px] uppercase text-[#8F9AA8]">Scope:</span>
+            {SCOPE_CATALOG.map((sc) => {
+              const active = currentScope.id === sc.id;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => onSelectScope?.(sc.id)}
+                  title={`${sc.name} ([O] to cycle)`}
+                  className={`border px-1.5 py-0.5 font-mono text-[10px] uppercase transition-colors ${
+                    active
+                      ? "border-[#38BDF8] bg-[#16324A] text-white"
+                      : "border-[#2B3440] bg-[#141920] text-[#94A3B8] hover:border-[#64748B]"
+                  }`}
+                >
+                  {sc.shortLabel}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onCycleScope?.()}
+              aria-label="Cycle Scope Option"
+              className="border border-[#38BDF8]/50 bg-[#101822] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#7DD3FC] hover:bg-[#192836]"
+            >
+              [O]
+            </button>
           </div>
 
           {/* Clickable Run, Shoot + Melee Actions */}

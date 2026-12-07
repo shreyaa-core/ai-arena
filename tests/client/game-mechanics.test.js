@@ -14,11 +14,13 @@ import {
   GAME_MODES,
   MISSIONS_OPS,
   OUTFIT_CATALOG,
+  SCOPE_CATALOG,
   WEAPON_CATALOG,
   archetypeById,
   armorById,
   buildMatchArsenal,
   outfitById,
+  scopeById,
   weaponById,
 } from "../../client/src/data/armory.js";
 
@@ -140,5 +142,8 @@ describe("AI Arena 3D Armory, Modes & Mission Definitions", () => {
     const zoomed = projectMapCoords(10, 20, { x: 10, z: 20 }, 2);
     expect(zoomed.leftPct).toBeCloseTo(50);
     expect(zoomed.topPct).toBeCloseTo(50);
+
+    expect(SCOPE_CATALOG.length).toBeGreaterThanOrEqual(5);
+    expect(scopeById("scope-sniper").fov).toBeLessThan(scopeById("scope-iron").fov);
   });
 });
